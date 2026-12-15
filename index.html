@@ -59,6 +59,8 @@ header .block,#editor .block,#editor>details{min-width:0;margin:12px 0;padding:1
 #bill .priceRow small{display:block}#bill .inputs{flex-wrap:wrap}
 #bill .inputs label{min-width:0}#bill .inputs input{width:100px}
 #bill .inputs b{flex-basis:100%}#bill #effort{padding:10px 0;line-height:1.55}
+.zoneCard{padding:10px 12px;border:1px solid #b2cdc6;border-radius:10px;background:#f2f8f6;margin:8px 0;line-height:1.55;overflow-wrap:anywhere}
+#profileMode{width:63%}#profileFields input{width:65px}#profileInfo{display:block;font-weight:bold;margin:6px 0}
 </style>
 <dialog id="bill" aria-labelledby="billTitle">
 <div class="billhead"><h2 id="billTitle">Presupuesto y despiece</h2><button onclick="by('bill').close()">Cerrar ×</button></div>
@@ -67,7 +69,7 @@ header .block,#editor .block,#editor>details{min-width:0;margin:12px 0;padding:1
 <label>Barras de marco<select id="stock"><option value="6000">6 m</option><option value="12000" selected>12 m · consultar</option></select></label>
 <label>Pérdida por corte (mm)<input type="number" id="kerf" min="0" max="15" value="3"></label>
 </div>
-<div id="effort"></div>
+<button id="compare">Comparar perfiles</button><div id="comparison" aria-live="polite"></div><div id="zones"></div><div id="effort"></div>
 <details><summary>Hipótesis de cargas y montaje</summary>
 <div class="inputs" id="params"></div>
 <p>Coeficientes globales de viento en valor absoluto para comparar escenarios. Ajusta la exposición y la nieve al emplazamiento. Las fijaciones por placa son una provisión económica.</p><p>Tiempos por persona en horas · 0,08 por corte, 0,20 por encuentro, 0,025 por arranque de cordón más la longitud dividida por el rendimiento y 0,18 por perforación. Montaje · 4 h de preparación, 0,16 por metro de tubo, 0,8 por pilar, 0,5 por ménsula, 0,65 por módulo, 0,09 por fijación de guía, 0,4 por m² de entrada y 6 h adicionales en solárium.</p></details>
@@ -107,7 +109,10 @@ header .block,#editor .block,#editor>details{min-width:0;margin:12px 0;padding:1
 <label>Acabado<select id="entryMaterial"><option value="light">Translúcido</option><option value="solid">Opaco</option></select></label>
 <small>2,27 × 1,92 m · Dos apoyos laterales y fijaciones a fachada orientativos. Sin placas solares.</small>
 </details>
-<button id="quickBill">Costes y despiece</button><div class="block" role="group" aria-label="Elementos del garaje"><strong>Elementos del garaje</strong><div class="layers"><label><input id="solarOn" type="checkbox" checked>Placas</label><label><input id="railsOn" type="checkbox" checked>Guías</label><label><input id="frameOn" type="checkbox" checked>Tubos</label><label><input id="postsOn" type="checkbox" checked>Pilares</label></div>
+<div class="block" role="group" aria-label="Perfiles"><strong>Perfiles de los porches</strong>
+<label>Versión <select id="profileMode"><option value="opt">Optimizada</option><option value="old">Actual</option><option value="custom">Personalizada</option></select></label>
+<small id="profileInfo" aria-live="polite"></small><small>Pilares de 100 × 100 × 4 mm en todas las versiones.</small>
+<div id="profileFields" hidden></div></div><button id="quickBill">Costes y despiece</button><div class="block" role="group" aria-label="Elementos del garaje"><strong>Elementos del garaje</strong><div class="layers"><label><input id="solarOn" type="checkbox" checked>Placas</label><label><input id="railsOn" type="checkbox" checked>Guías</label><label><input id="frameOn" type="checkbox" checked>Tubos</label><label><input id="postsOn" type="checkbox" checked>Pilares</label></div>
 <label><input id="clipsOn" type="checkbox" checked> Mostrar grapas</label>
 </div><div class="block" role="group" aria-label="Placas del garaje"><strong>Placas del garaje</strong><label for="frontGap">Margen al travesaño <output id="frontVal"></output></label>
 <input id="frontGap" type="range" min="4" max="65" value="6" style="width:100%">
@@ -415,10 +420,16 @@ g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Fl
 ;['p','n','c'].forEach((a,i)=>{let l=g.getAttribLocation(prog,a);g.enableVertexAttribArray(l);g.vertexAttribPointer(l,3,g.FLOAT,false,36,i*12)})
 let idx=0,T,A,E,R,plan,show=false,eye,r,u,f,S,W,H
 const by=id=>document.getElementById(id),editor=by('editor'),baseCount=V.length
-let cfg={left:0,right:0,height:315,meter:200,count:8,width:80,depth:140},initial={...cfg},frame
+let cfg={left:0,right:0,height:315,meter:200,count:8,width:80,depth:160,thickness:3},initial={...cfg},frame
 const fmt=n=>n.toFixed(2).replace('.',',')
-const fields=[['left','Retirar por la entrada',0,230,1,'cm'],['right','Retirar por el lateral',0,135,1,'cm'],['height','Base en fachada',285,370,1,'cm'],['meter','Altura del murete',100,245,1,'cm'],['count','Tubos longitudinales',2,20,1,''],['width','Ancho del tubo',40,160,5,'mm'],['depth','Canto del tubo',60,300,5,'mm']]
-by('fields').innerHTML=fields.map(([id,label,min,max,step,unit])=>'<label>'+label+' <span><input type="number" id="f_'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+cfg[id]+'"> '+unit+'</span></label>').join('')
+const fields=[['left','Retirar por la entrada',0,230,1,'cm'],['right','Retirar por el lateral',0,135,1,'cm'],['height','Base en fachada',285,370,1,'cm'],['meter','Altura del murete',100,245,1,'cm'],['count','Tubos longitudinales',2,20,1,''],['width','Ancho del tubo',40,160,5,'mm'],['depth','Canto del tubo',60,300,5,'mm'],['thickness','Espesor',2,10,.5,'mm']]
+const profiles={opt:{depth:160,width:80,thickness:3},old:{depth:140,width:80,thickness:4},custom:{depth:160,width:80,thickness:3}}
+const titles={opt:'Optimizada',old:'Actual',custom:'Personalizada'}
+const mode=()=>by('profileMode').value||'opt'
+const section=()=>[cfg.depth,cfg.width,cfg.thickness].join('×')
+const linearMass=()=>({'140×80×4':13.2,'160×80×3':11.23}[section()]??2*cfg.thickness*(cfg.depth+cfg.width-2*cfg.thickness)*.00785)
+by('profileMode').onchange=()=>applyFrame(profiles[mode()])
+for(const target of ['fields','profileFields'])by(target).innerHTML=fields.filter(([k])=>(k in profiles.opt)===(target==='profileFields')).map(([id,label,min,max,step,unit])=>'<label>'+label+' <span><input type="number" id="f_'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+cfg[id]+'"> '+unit+'</span></label>').join('')
 function solar(a,b,y,h,w,L,c,s){
  frame.rails=[];frame.cross=0;frame.upper=0
  function rail(x,y,z,w,h,d,m){if(!y)frame.cross++;else if(d>w)frame.upper++;frame.rails.push(Math.round(1000*Math.max(w,d)));box(x,y,z,w,h,d,m)}
@@ -733,6 +744,9 @@ for(let id of ['entry','terrace'])for(let part of ['On','Posts','Cover','Materia
  if(id==='terrace'&&idx!==14&&idx!==6&&idx!==7)view(14)
 }
 function buildFrame(){
+ by('profileFields').hidden=mode()!=='custom'
+ by('profileInfo').textContent=section()+' mm · '+fmt(linearMass())+' kg/m de marco'
+
  V.length=baseCount;dst=V
  let a=cfg.left/100,b=8.8-cfg.right/100,w=cfg.width/1000,h=cfg.depth/1000,n=cfg.count
  let y=cfg.height/100,z=7.445,p=Math.max(...V.slice(postStart,postEnd).filter((_,i)=>i%9===1)),L=z-w/2-2-w
@@ -782,7 +796,7 @@ function applyFrame(values){
  for(let [k] of fields)by('f_'+k).value=cfg[k]
  buildFrame()
 }
-for(let [k] of fields)by('f_'+k).oninput=e=>{let input=e.target;if(input.value&&input.validity.valid){if(k==='left'||k==='right')setPorton(false);cfg[k]=Number(input.value);buildFrame()}}
+for(let [k] of fields)by('f_'+k).oninput=e=>{let input=e.target;if(input.value&&input.validity.valid){if(k==='left'||k==='right')setPorton(false);cfg[k]=Number(input.value);if(k in profiles.custom)profiles.custom[k]=cfg[k];buildFrame()}}
 let porton=false,previousPosts=true,sideMode=false
 function setPorton(active,plus=false){
  if(active&&!porton)previousPosts=by('postsOn').checked
@@ -797,7 +811,7 @@ setPorton(false)
 by('full').onclick=()=>{setPorton(false);applyFrame({left:0,right:0})}
 by('plus').onclick=()=>{setPorton(true,true);by('orientation').value='V';applyFrame({left:228,right:0})}
 by('narrow').onclick=()=>{setPorton(true);applyFrame({left:228,right:133})}
-by('resetFrame').onclick=()=>{by('frontGap').value=6;by('clipsOn').checked=true;setPorton(false);for(let k of ['frameOn','solarOn','railsOn','postsOn'])by(k).checked=true;by('orientation').value='V';Object.values(layouts).forEach(v=>v.clear());applyFrame(initial)}
+by('resetFrame').onclick=()=>{by('frontGap').value=6;by('clipsOn').checked=true;setPorton(false);for(let k of ['frameOn','solarOn','railsOn','postsOn'])by(k).checked=true;by('orientation').value='V';Object.values(layouts).forEach(v=>v.clear());by('profileMode').value='opt';applyFrame(initial)}
 by('frameOn').onchange=buildFrame
 by('closeEdit').onclick=()=>{closeSheets();editor.hidden=true;draw()}
 let names=['Conjunto','Fachada','Porche','Portón','Jardín','Planta','Solárium','Cubierta','Postes','Cotas','Estructura','Caseta','Entrada']
@@ -819,7 +833,7 @@ function budget(plan,missing,pc,en,meters){
 
  const watts=Number(by('watts').value)||550
  const stockM=group=>plan.filter(p=>p[0]===group).reduce((s,p)=>s+p[1]*p[2]/1000,0)
- const spec=cfg.depth+'×'+cfg.width+'×4'
+ const spec=section()
  items=[
  head('Acero y protección'),['frame'+spec,'Barras '+spec,stockM('Marco'),'m',steelRate],
  ['post','Pilares 100×100×4',stockM('Pilares'),'m',21],
@@ -860,7 +874,9 @@ function budget(plan,missing,pc,en,meters){
  priceTotal()
 }
 function priceTotal(){
+ by('comparison').innerHTML=''
  let net=0,pending=0,priced=0
+ const allocation=work.zones.map(()=>0).concat(0)
  const lines=['','Estimador orientativo en EUR sin IVA · Revisar tarifas de ejemplo','Concepto;Cantidad;Unidad;Precio unitario;Importe']
  const decimal=x=>String(x).replace('.',',')
  items.forEach(([id,label,q,u],i)=>{
@@ -868,6 +884,18 @@ function priceTotal(){
  const v=tariffs[id],valid=v!==undefined&&v!==''&&Number.isFinite(+v)&&+v>=0
  const amount=valid?roundMoney(q*Number(v)):0
  if(valid)priced++;else pending++
+ const shares=work.zones.map(z=>{
+ if(id in z.weights)return z.weights[id]
+ if(id.startsWith('special'))return +z.parts.some(r=>id==='special'+section()+r.id+' · '+r.blank+' mm')
+ if(/^roof/.test(id))return +(z.name==='Solárium')
+ if(/^entry/.test(id))return +(z.name==='Entrada')
+ return +(/^(pv|rail$|clip$)/.test(id)&&z.name==='Garaje')
+ })
+ shares.push(id==='site'&&work.cuts?4:0)
+ if(!shares.some(Boolean))shares[shares.length-1]=1
+ const weight=shares.reduce((a,b)=>a+b,0)
+ let split=0
+ shares.forEach((v,k)=>{allocation[k]+=Math.round(amount*100*(split+=v)/weight)-Math.round(amount*100*(split-v)/weight)})
  net+=amount
  by('part'+i).textContent=valid?eur(amount):'Pendiente'
  lines.push([label,decimal(+q.toFixed(3)),u,valid?decimal(v):'',valid?decimal(amount):'Pendiente'].join(';'))
@@ -879,6 +907,7 @@ function priceTotal(){
  let total=roundMoney(net+vat),caption=pending||work.partial?'Subtotal parcial':'Total estimado'
  by('priceSummary').innerHTML='<b>'+caption+' · '+(priced&&taxValid?eur(total):'Pendiente')+'</b><br>Imprevistos '+eur(margin)+' incluidos<br>Base '+eur(net)+' · IVA '+(taxValid?eur(vat):'pendiente')+'<br>'+pending+' partidas pendientes de valorar'
  lines.push('Base;'+decimal(net),'IVA (%);'+(taxValid?decimal(pct):'Pendiente'),'IVA;'+(taxValid?decimal(vat):'Pendiente'),caption+';'+(priced&&taxValid?decimal(total):'Pendiente'),'Sin valorar;'+pending)
+ lines.push(...zoneSummary(allocation).map(r=>r.join(';')))
  priceCSV=lines.join('\r\n')
  return {net,vat,total,pending}
 }
@@ -887,10 +916,12 @@ by('reserve').oninput=by('tax').oninput=priceTotal
 by('examples').onclick=()=>{items.forEach(([id,l,q,u,v],i)=>{if(v!=null&&(tariffs[id]==null||tariffs[id]===''))by('rate'+i).value=tariffs[id]=String(v)});priceTotal()}
 by('clearPrices').onclick=()=>{items.forEach(([id],i)=>id&&(by('rate'+i).value=tariffs[id]=''));priceTotal()}
 function calculate(){
+ by('comparison').innerHTML=''
+
  const {a,b,y,z,p,h,w,m,onWall,reuseR}=frame,n=cfg.count,active=id=>by(id).checked
  const steel=active('frameOn'),posts=active('postsOn'),L=z-2-1.5*w,sl=(y-p)/L
  const mm=x=>Math.round(x*1000),length=Math.hypot(L,y-p),extra=Math.abs(h*sl)
- const ref=cfg.width===80&&cfg.depth===140,profile=cfg.depth+' × '+cfg.width+' × 4',kg=ref?13.2:((cfg.width+cfg.depth-8)*8*.00785)
+ const ref=['140×80×4','160×80×3'].includes(section()),profile=section(),kg=linearMass()
  const rows=[],csv=[['Estimación geométrica · No fabricar sin validación']]
  const row=(id,desc,qty,len,group,allow=0)=>{if(qty)rows.push({id,desc,qty,len:mm(len),blank:Math.ceil((len+allow)*1000-1e-6),group})}
  if(steel){row('T','Travesaños fachada y portón',2,b-a,0);row('L','Longitudinales inclinados',n,length,0,extra)}
@@ -920,11 +951,18 @@ function calculate(){
  const table=(title,head,lines)=>{
  csv.push([], [title],head,...lines)
  return '<h3>'+title+'</h3><div class="scroll"><table><thead><tr>'+head.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+lines.map(l=>'<tr>'+l.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
- const summary=[['Piezas de tubo',sum(()=>1)],['Longitud neta',fmt(meters)+' m'],['Masa de tubos',fmt(mass)+' kg'],['Pendiente',fmt(Math.atan(sl)*180/Math.PI)+'°']]
- csv.push(...summary)
- let out='<p>'+fmt(b-a)+' m de ancho · '+fmt(y)+' m en fachada · '+fmt(p)+' m sobre portón · '+(ref?'Perfiles de catálogo':'Sección personalizada, peso teórico sin radios')+'</p><div class="totals">'+summary.map(([t,v])=>'<div>'+t+'<b>'+v+'</b></div>').join('')+'</div>'
- out+=table('01 · Tubos de acero',['Pieza','Sección (mm)','Ud.','Eje (mm)','Bruto mín. (mm)','Total (m)','kg'],rows.map(r=>[r.id+' · '+r.desc,r.group?'100 × 100 × 4':profile,r.qty,r.len,r.blank,fmt(r.len*r.qty/1000),fmt(r.len*r.qty*(r.group?11.9:kg)/1000)]))
- out+='<p>Hipótesis de 4 mm de pared. Las longitudes son nominales, redondeadas al milímetro. Los longitudinales salvan '+mm(L)+' mm en planta y '+mm(y-p)+' mm de desnivel. Para dos testas verticales, la envolvente añade '+fmt(extra*1000)+' mm. Los pilares descuentan los 18 mm de la base representada. No se descuentan holguras ni cartelas.</p>'
+ const summary=[['Piezas de tubo',sum(()=>1)],['Longitud neta',fmt(meters)+' m'],['Masa de tubos',fmt(mass)+' kg'],['Porches activos',Number(steel||posts||frame.modules>0||frame.rails.length>0)+Number(en.enabled)+Number(rt.enabled)]]
+ const version=titles[mode()]+' · '+profile+' mm'
+ csv.push([version],...summary)
+ const zones=[
+ {name:'Garaje',pattern:/^[TPL]/,br:steel?2:0,g:steel?2:0,modules:frame.modules,rf:frame.cross*((steel?n:0)+frame.upper),rails:frame.rails.reduce((a,b)=>a+b,0)/1000},
+ {name:'Entrada',pattern:/^E/,br:en.enabled?2:0,g:0,modules:0,rf:0,rails:0},
+ {name:'Solárium',pattern:/^S/,br:rt.enabled&&!rt.extra?3:0,g:0,modules:rt.modules,rf:rt.rails.reduce((v,l)=>v+Math.ceil(l/1.2)+1,0),rails:rt.rails.reduce((a,b)=>a+b,0)}
+ ].map(z=>({...z,parts:rows.filter(r=>z.pattern.test(r.id))})).filter(z=>z.parts.length||z.modules||z.rails)
+
+ let out='<p>'+(steel?'Garaje · '+fmt(b-a)+' m de ancho · '+fmt(y)+' m en fachada · '+fmt(p)+' m sobre portón · ':'')+(ref?'Perfiles de catálogo':'Sección personalizada, peso teórico sin radios')+'</p><div class="totals">'+summary.map(([t,v])=>'<div>'+t+'<b>'+v+'</b></div>').join('')+'</div>'
+ for(const z of zones)if(z.parts.length)out+=table('01 · Tubos · '+z.name,['Pieza','Sección (mm)','Ud.','Eje (mm)','Bruto mín. (mm)','Total (m)','kg'],z.parts.map(r=>[r.id+' · '+r.desc,r.group?'100 × 100 × 4':profile,r.qty,r.len,r.blank,fmt(r.len*r.qty/1000),fmt(r.len*r.qty*(r.group?11.9:kg)/1000)]))
+ out+='<p>Pared de marco de '+cfg.thickness+' mm y pilares de 4 mm. Las longitudes son nominales, redondeadas al milímetro. '+(steel?'Los longitudinales del garaje salvan '+mm(L)+' mm en planta y '+mm(y-p)+' mm de desnivel. Para dos testas verticales, la envolvente añade '+fmt(extra*1000)+' mm. ':'')+'Los pilares descuentan los 18 mm de la base representada. No se descuentan holguras ni cartelas.</p>'
  const kerf=Math.max(0,Math.min(15,Number(by('kerf').value)||0)),plan=[],missing=[],costs=[]
  for(let group of [0,1]){
  const stock=group?6000:Number(by('stock').value)||6000,bins=[],pieces=[]
@@ -958,21 +996,36 @@ function calculate(){
  const fix=[ground*par.bolts,wall*par.bolts,roof*par.bolts,brackets*par.wall],drill=fix.reduce((a,b)=>a+b,0)
  const railFix=frame.cross*((steel?n:0)+frame.upper)+rt.rails.reduce((v,l)=>v+Math.ceil(l/1.2)+1,0)
  const perimeter=2*(cfg.depth+cfg.width)
- const joints=[
- ['Garaje · longitudinal a travesaño',steel?2*n:0,4,perimeter],
- ['Entrada · longitudinal a travesaño',en.enabled?2*en.n:0,4,perimeter],
- ['Solárium · longitudinal a travesaño',rt.enabled?2*rt.n:0,4,perimeter],
- ['Pilar a base',pc,4,400],['Cabeza de pilar',pc-(steel?0:count(/^P/)),2,200],
- ['Adaptador a marco',gate,2,160],['Ménsula atornillada',brackets,0,0]]
- out+=table('03 · Apoyos y fijaciones',['Soporte','Placas o adaptadores','Fijaciones'],[['Suelo',ground,fix[0]],['Murete',wall,fix[1]],['Cubierta',roof,fix[2]],['Fachada y casetón',brackets,fix[3]],['Portón',gate,2*gate]])
+ const joints=[]
+ for(const z of zones){
+ const sumZ=f=>z.parts.reduce((a,r)=>a+r.qty*f(r),0)
+ z.m=sumZ(r=>r.len)/1000;z.kg=sumZ(r=>r.len*(r.group?11.9:kg))/1000
+ z.pc=sumZ(r=>r.group);z.ground=sumZ(r=>+(/^(P1|P2|E3)$/.test(r.id)))
+ z.wall=sumZ(r=>+(r.id==='P3'));z.roof=z.pc-z.ground-z.wall
+ z.drill=z.pc*par.bolts+z.br*par.wall
+ z.cuts=2*sumZ(()=>1)
+ const ends=2*sumZ(r=>+(/^(L|E2|S4|S5)$/.test(r.id)))
+ z.joints=[['Longitudinal a travesaño',ends,4,perimeter],['Pilar a base',z.pc,4,400],
+ ['Cabeza de pilar',ends?z.pc:0,2,200],['Adaptador a marco',z.g,2,160],['Ménsula atornillada',z.br,0,0]]
+ .filter(r=>r[1]).map(([label,...data])=>[z.name+' · '+label,...data])
+ joints.push(...z.joints)
+ z.shop=.2*z.joints.reduce((v,r)=>v+r[1],0)
+ z.site=z.m*.16+z.pc*.8+z.br*.5+z.modules*.65+z.rf*.09+(z.name==='Solárium'?6:0)+(z.name==='Entrada'&&en.cover?en.W*en.d*.4:0)
+ const stockShare=group=>sumZ(r=>r.group===group&&!missing.includes(r.id+' · '+r.blank+' mm')?r.blank:0)
+ z.weights={['frame'+profile]:stockShare(0),post:stockShare(1),coat:z.m,ground:z.ground,wall:z.wall,roof:z.roof,seal:z.roof,gate:z.g,gatekit:z.g,bracket:z.br,anchor:z.ground,anchorW:z.wall,anchorR:z.roof,anchorB:z.br,railFix:z.rf,cutting:z.cuts,fit:z.shop,holes:z.drill,site:z.site}
+ }
+ for(const z of zones){
+ const supports=[['Suelo',z.ground,z.ground*par.bolts],['Murete',z.wall,z.wall*par.bolts],['Cubierta',z.roof,z.roof*par.bolts],['Ménsulas',z.br,z.br*par.wall],['Portón',z.g,2*z.g],['Guías','—',z.rf]].filter(r=>r[1]>0||r[2]>0)
+ if(supports.length)out+=table('03 · Apoyos · '+z.name,['Soporte','Placas o adaptadores','Fijaciones'],supports)
+ }
  out+='<p>'+drill+' perforaciones previstas y '+railFix+' fijaciones de guía estimadas por cruces principales y tramos de hasta 1,20 m en terraza. No se asigna capacidad al pavimento, los postes ni la fábrica.</p>'
  weldRows=joints
  out+='<h3>Soldadura de taller</h3><p id="weldResult" aria-live="polite"></p><details><summary>Editar cordones por encuentro</summary><p>Hipótesis de coste por posición. Longitud total de todos sus cordones, sin dimensionar garganta ni resistencia. Usa dos ceros para una unión sin soldar.</p><div id="weldFields">'+joints.map(([name,count,c,l],i)=>count?'<div class="inputs"><b>'+name+' × '+count+'</b><label>Cordones <input type="number" min="0" id="wc'+i+'" value="'+c+'"></label><label>mm totales <input type="number" min="0" id="wl'+i+'" value="'+l+'"></label></div>':'').join('')+'</div></details>'
  if(en.cover){let note='Entrada · Cubierta '+(en.clear?'translúcida':'opaca')+' de '+fmt(en.W*Math.hypot(en.d,en.k*en.d))+' m² y 4 perfiles de remate de '+fmt(Math.hypot(en.d,en.k*en.d))+' m. No incluidos en el peso del acero.';out+='<p>'+note+'</p>';csv.push([note])}
  if(rt.enabled){let note='Solárium · Comprobar posición y distancias a chimenea y antena. Verificar apoyo en el casetón, pilares laterales, forjado, viento e impermeabilización antes de ejecutar.';out+='<p class="notice">'+note+'</p>';csv.push([note])}
- const rails=Array.from(new Set(frame.rails)).map(l=>{let q=frame.rails.filter(v=>v===l).length;return ['Guía de referencia 42 × 40',q,l,fmt(q*l/1000)]})
+ const rails=Array.from(new Set(frame.rails)).map(l=>{let q=frame.rails.filter(v=>v===l).length;return ['Garaje · guía 42 × 40',q,l,fmt(q*l/1000)]})
  if(rt.cover)rails.push(['Solárium · panel '+rt.watts+' W',rt.modules,'—','—'],['Solárium · grapas',rt.clips,'—','—'],...rt.rails.slice(0,3).filter((_,i)=>i!==1).map(l=>['Solárium · guía',2,mm(l),fmt(2*l)]))
- out+=table('04 · Sistema solar y accesorios',['Elemento','Ud.','Largo (mm)','Total (m)'],[...rails,['Grapas representadas',active('clipsOn')?frame.clips:0,'—','—'],['Paneles de '+(by('watts').value||550)+' W',frame.modules,'—','—'],['Bases simbólicas de pilares',pc,'—','—']])
+ out+=table('04 · Sistema solar y accesorios',['Elemento','Ud.','Largo (mm)','Total (m)'],[...rails,['Garaje · grapas',active('clipsOn')?frame.clips:0,'—','—'],['Garaje · paneles de '+(by('watts').value||550)+' W',frame.modules,'—','—']].filter(r=>r[1]))
  const loads=[],pressures=[],weights=[],beams=[]
  function zone(name,pattern,modules,watts,rails,k,exposure,span,spacing,area=0){
  const steelMass=sum(r=>pattern.test(r.id)?r.len*(r.group?11.9:kg)/1000:0)
@@ -988,7 +1041,7 @@ function calculate(){
  const local=a=>angle>30||!A?'—':fmt(q*(a[i]+(a[i+1]-a[i])*(angle/5-i)))
  pressures.push([name,fmt(angle),fmt(q),local([1.8,2.1,2.4,2.7,2.9,3.1,3.2]),local([2.2,2.5,2.7,3,3,3.2,3.8])])
  if(!spacing)return
- const D=cfg.depth,B=cfg.width,I=(B*D**3-(B-8)*(D-8)**3)/12,l=span*1000
+ const D=cfg.depth,B=cfg.width,t=2*cfg.thickness,I=(B*D**3-(B-t)*(D-t)**3)/12,l=span*1000
  const line=.00981*kg+spacing*((A?load/A:0)+(skin?(coverMass+rails*.9)*.00981/skin:0))
  beams.push([name,fmt(span),fmt(spacing),fmt(line),fmt(line*span**2/8),fmt(5*line*l**4/(384*210000*I))])
  }
@@ -1001,20 +1054,27 @@ function calculate(){
  out+=table('Longitudinal tipo · servicio',['Zona','Luz m','Banda m','kN/m','Momento kN·m','Flecha mm'],beams)
  out+='<p>Modelo parcial sobre superficie cubierta. Guías 0,9 kg/m. Excluye herrajes, viento en tubos, acumulaciones junto a paredes, mantenimiento y acciones horizontales. Nieve de referencia de Madrid, sin estudio local. Presión y succión globales supuestas, no coeficientes certificados.</p><details><summary>Método y límites del cálculo</summary><p>Descenso 1,35G + 1,5 máx(S + 0,6W, W + 0,5S). Levantamiento neto positivo 1,5U − 0,8G. No son esfuerzos por anclaje. Picos locales orientativos según envolvente de marquesina aislada a un agua, tabla D.10, interpolada entre 0 y 30°. La fachada puede modificar el flujo.</p><p>Viga biapoyada en proyección horizontal con carga uniforme sobre banda cubierta, separación media en solárium y perfil ideal sin radios. Momento qL²/8 y flecha 5qL⁴/(384EI), E = 210 GPa. No resuelve travesaños, voladizos, torsión, pandeo, cargas puntuales ni estabilidad del conjunto.</p><a href="https://www.codigotecnico.org/pdf/Documentos/SE/DBSE-AE.pdf">CTE DB-SE-AE</a> · <a href="https://www.codigotecnico.org/pdf/Documentos/SE/DBSE.pdf">DB-SE</a></details>'
  csv.push(...assumptions.map(([id,label])=>[label,par[id]]))
- out+='<h3>Antes de encargar material</h3><p>Verificar la distancia y altura real de los apoyos, el soporte resistente del vuelo, las cimentaciones, los postes del portón y el murete de contadores. Comprobar peso propio, cargas de paneles, viento y succión, nieve y deformación. Revisar la opción sin pilares por separado.</p><p>Referencias de masa · Incafe 2000 <a href="https://www.incafe2000.com/Esp/p/Tubo-rectangular-estructural-140x80x4" target="_blank" rel="noopener">140 × 80 × 4</a> (13,2 kg/m) y <a href="https://www.incafe2000.com/Esp/p/Tubo-cuadrado-estructural-100x100x4" target="_blank" rel="noopener">100 × 100 × 4</a> (11,9 kg/m). <a href="https://boe.es/buscar/doc.php?id=BOE-A-2021-13681" target="_blank" rel="noopener">Código Estructural</a>.</p>'
+ out+='<h3>Antes de encargar material</h3><p>Verificar la distancia y altura real de los apoyos, el soporte resistente del vuelo, las cimentaciones, los postes del portón y el murete de contadores. Comprobar peso propio, cargas de paneles, viento y succión, nieve y deformación. Revisar la opción sin pilares por separado.</p><p>Referencias de masa · Incafe 2000 <a href="https://www.incafe2000.com/Esp/p/Tubo-rectangular-160x80x3-mm">160 × 80 × 3</a> (11,23 kg/m), <a href="https://www.incafe2000.com/Esp/p/Tubo-rectangular-estructural-140x80x4" target="_blank" rel="noopener">140 × 80 × 4</a> (13,2 kg/m) y <a href="https://www.incafe2000.com/Esp/p/Tubo-cuadrado-estructural-100x100x4" target="_blank" rel="noopener">100 × 100 × 4</a> (11,9 kg/m). <a href="https://boe.es/buscar/doc.php?id=BOE-A-2021-13681" target="_blank" rel="noopener">Código Estructural</a>.</p>'
  by('report').innerHTML=out
  const cuts=2*sum(()=>1),pv=frame.modules+rt.modules,raised=rt.enabled
  const shop=.2*joints.reduce((s,j)=>s+j[1],0)
- const site=(meters?4+meters*.16+pc*.8+brackets*.5:0)+pv*.65+railFix*.09+(raised?6:0)+(en.cover?en.W*en.d*.4:0)
- work={ground,wall,roof,gate,brackets,fix,drill,railFix,shop,site,cuts,raised,pv,steelRate:roundMoney(kg*1.82)}
+ const site=zones.reduce((v,z)=>v+z.site,0)+(meters?4:0)
+ work={zones,version,beams,loads,ground,wall,roof,gate,brackets,fix,drill,railFix,shop,site,cuts,raised,pv,steelRate:roundMoney(kg*1.82)}
  const incomplete=(steel&&!posts&&!porton)||(!steel&&(posts||frame.modules||frame.rails.length))||(frame.modules&&(!frame.rails.length||!active('clipsOn')))||(rt.enabled&&!rt.posts)||(en.enabled&&!en.posts)
  refreshCost=()=>{
  const {seam,cords,pending}=work
  work.weldHours=seam/par.speed+cords*.025
  const hours=shop+cuts*.08+work.weldHours+drill*.18+site
+ for(const z of zones){
+ z.seam=z.joints.reduce((a,j)=>a+(j.metres||0),0)
+ z.cords=z.joints.reduce((a,j)=>a+(j.cords||0),0)
+ z.weights.wire=z.seam;z.weights.welding=z.seam/par.speed+z.cords*.025
+ z.hours=z.shop+z.cuts*.08+z.weights.welding+z.drill*.18+z.site
+ }
+ work.hours=hours
  work.partial=incomplete||pending>0
  by('effort').innerHTML='<b>'+fmt(hours)+' horas-persona · '+fmt(hours/16)+' jornadas equivalentes de dos personas</b><br>'+cuts+' cortes · '+cords+' cordones ('+fmt(seam)+' m) · '+drill+' perforaciones<br><small>Taller y montaje mecánico. Excluye caseta y electricidad.'+(raised?' Incluye trabajo en cubierta.':'')+'</small>'+(work.partial?'<p class="notice">Estimación parcial. Revisa las capas ocultas y los cordones pendientes.</p>':'')
- billCSV=[...csv,['Horas-persona',hours.toFixed(2)],['Cortes',cuts],['Fijaciones de guía',railFix],['Pérdida por corte (mm)',kerf],[work.partial?'Estimación parcial':'Estimación orientativa']].map(line=>line.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n')
+ billCSV=[...csv,...zoneSummary(),['Horas-persona',hours.toFixed(2)],['Cortes',cuts],['Fijaciones de guía',railFix],['Pérdida por corte (mm)',kerf],[work.partial?'Estimación parcial':'Estimación orientativa']].map(line=>line.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n')
  if(active('estimateOn'))budget(plan,missing,pc,en,meters)
  }
  by('weldFields').oninput=()=>{updateWeld();refreshCost()}
@@ -1025,16 +1085,52 @@ const weldData={}
 function updateWeld(){
  let total=0,length=0,pending=0,lines=[]
  weldRows.forEach(([name,count,cc,ll],i)=>{
+ weldRows[i].metres=weldRows[i].cords=0
  if(!count)return
  const c=by('wc'+i),l=by('wl'+i)
- const key=name+ll;if(!c.weldReady){c.weldReady=true;[c.value,l.value]=weldData[key]||[String(cc),String(ll)]}
+ const key=name+ll;if(c.weldReady!==key){c.weldReady=key;[c.value,l.value]=weldData[key]||[String(cc),String(ll)]}
  weldData[key]=[c.value,l.value]
  if(!c.value||!l.value||+c.value<0||+l.value<0||!Number.isInteger(+c.value)||(+c.value===0)!==(+l.value===0)){pending+=count;return}
+ weldRows[i].metres=count*l.value/1000;weldRows[i].cords=count*c.value
  total+=count*c.value;length+=count*l.value;lines.push([name,count,c.value,l.value].join(';'))
  })
  Object.assign(work,{cords:total,seam:length/1000,pending})
  by('weldResult').textContent=total+' cordones · '+fmt(length/1000)+' m · '+pending+' posiciones pendientes'
  return ['Encuentro;Posiciones;Cordones por posición;mm por posición',...lines,by('weldResult').textContent].join('\r\n')
+}
+function zoneSummary(allocation){
+ const lines=[['Zona','Tubos kg','Pilares','Taladros','Cordones','Soldadura m','Placas solares','Guías m','Horas']]
+ const totals=!!allocation
+ let html='<h3>'+work.version+'</h3>'
+ work.zones.forEach((z,i)=>{
+ const row=[z.name,fmt(z.kg),z.pc,z.drill,z.cords,fmt(z.seam),z.modules,fmt(z.rails),fmt(z.hours)]
+ lines.push(row)
+ const cost=allocation?eur(allocation[i]/100):''
+ if(totals)lines.push([z.name+' · coste directo',cost])
+ html+='<div class="zoneCard"><b>'+z.name+' '+cost+'</b><br>'+fmt(z.m)+' m de tubo · '+fmt(z.kg)+' kg · '+fmt(z.hours)+' h<br>'+z.pc+' pilares · '+z.drill+' perforaciones · '+z.cords+' cordones ('+fmt(z.seam)+' m)<br>'+z.modules+' paneles · '+fmt(z.rails)+' m de guías</div>'
+ })
+ const shared=allocation?eur(allocation.at(-1)/100):''
+ if(totals)lines.push(['Comunes y otros',shared])
+ by('zones').innerHTML=html+'<p><b>Comunes y otros '+shared+'</b> · '+(work.cuts?4:0)+' h de preparación conjunta. Incluye transporte, elevación, electricidad y caseta cuando corresponda.</p>'+(allocation?'<small>Costes directos valorados antes de imprevistos e IVA. Barras compartidas según longitud bruta utilizada.</small>':'')
+ return allocation?lines.filter(r=>r.length===2):lines
+}
+by('compare').onclick=()=>{
+ const saved={...cfg},choice=mode(),gap=by('frontGap').value
+ const results=[]
+ try{
+ for(const key of ['opt','old','custom']){
+ if(key==='custom'&&choice!=='custom'&&['opt','old'].some(k=>Object.keys(profiles.custom).every(prop=>profiles[k][prop]===profiles.custom[prop])))continue
+ by('profileMode').value=key
+ Object.assign(cfg,profiles[key]);by('frontGap').value=gap;buildFrame()
+ const {mass}=calculate(),cost=by('estimateOn').checked?priceTotal():null
+ results.push({key,name:work.version,mass,hours:work.hours,total:cost&&!cost.pending&&!work.partial&&by('tax').value!==''&&by('tax').validity.valid?cost.total:null,
+ loads:work.loads.map(row=>row[0]+' · '+row[5]+' kN ↓ / '+row[6]+' kN ↑ · Flecha '+(work.beams.find(b=>b[0]===row[0])?.[5]??'—')+' mm')})
+ }
+ }finally{
+ by('profileMode').value=choice;Object.assign(cfg,saved);by('frontGap').value=gap;buildFrame();calculate()
+ }
+ const base=results[1]
+ by('comparison').innerHTML='<p>Misma distribución de apoyos. Cargas de cálculo por zona y flecha de un longitudinal tipo. La versión optimizada busca reducir peso y no acredita la resistencia.</p>'+results.map(r=>'<div class="zoneCard"><b>'+r.name+(choice===r.key?' · Seleccionada':'')+'</b><br>'+fmt(r.mass)+' kg de tubos · '+fmt(r.hours)+' h'+(r.total!=null?' · '+eur(r.total):'')+'<br>'+r.loads.join('<br>')+'</div>').join('')+'<p>Optimizada frente a Actual · '+fmt(results[0].mass-base.mass)+' kg'+(base.total!=null&&results[0].total!=null?' · '+eur(results[0].total-base.total):' · Activa precios y completa tarifas para comparar importes.')+'</p>'
 }
 function openBill(){calculate();by('bill').showModal()}
 by('billOpen').onclick=by('quickBill').onclick=openBill
