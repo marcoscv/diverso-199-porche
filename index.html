@@ -85,7 +85,7 @@ header .block,#editor .block,#editor>details{min-width:0;margin:12px 0;padding:1
 <div class="actions"><button id="exportBill">Descargar CSV</button><button onclick="window.print()">Imprimir / PDF</button></div>
 </dialog>
 <canvas tabindex=0 aria-label="Maqueta tridimensional de la vivienda"></canvas><svg id="overlay" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;fill:none" aria-label="Cotas del modelo"></svg><div id=tags></div>
-<header><button id="mirror" aria-pressed="false">Invertir vivienda</button><div id="postPanel" hidden style="margin-top:8px" class="block" role="group" aria-labelledby="postPanelTitle"><strong id="postPanelTitle">Postes del portón</strong><label for="rise">Saliente sobre el cajón (cm)</label><br><input id="rise" type="number" min="0" max="200" step="any" value="5" style="width:68px;font:inherit;padding:5px"> <output id="estimate">Estimación inicial</output><small>Ambos postes · Solo referencia geométrica</small></div><div id="dimUI" hidden style="margin-top:8px" class="block" role="group" aria-labelledby="dimUITitle"><strong id="dimUITitle">Cotas</strong><select id="zone" aria-label="Zona de cotas" style="font:inherit;color:inherit;padding:5px;border:1px solid #9dbaba;border-radius:6px"><option value="">Según la vista</option><option value="shed">Caseta</option><option value="frame">Estructura</option><option value="terrace">Porche solar del solárium</option><option value="entry">Porche de entrada</option><option value="access">Acceso y porche</option><option value="house">Fachada</option><option value="gate">Portón</option><option value="posts">Postes</option><option value="garden">Jardín</option><option value="roof">Solárium</option></select><small><b style="color:#00635d">Real o derivada</b> · <b style="color:#914411">≈ Estimada</b></small></div><div id="shedUI" hidden style="margin-top:8px;line-height:1.75" class="block" role="group" aria-labelledby="shedUITitle"><strong id="shedUITitle">Caseta de obra</strong><label><input id="shedOn" type="checkbox" checked> Mostrar caseta</label><br><label for="shedType">Modelo</label><select id="shedType" style="display:block;width:100%;max-width:215px;padding:7px;border:1px solid #9dbaba;border-radius:8px;color:inherit;background:white;font:inherit"><option value="front">2,25 m · Puerta frontal</option><option value="side">1,85 m · Puerta lateral</option></select><label><input id="doorOpen" type="checkbox"> Abrir puerta</label><br><label><input id="cut" type="checkbox"> Ver interior en sección</label><br><label><input id="equipment" type="checkbox" checked> Equipos y estantes</label><small id="shedSize"></small><small>Distribución orientativa</small></div></header>
+<header><button id="mirror" aria-pressed="false">Invertir vivienda</button><div id="postPanel" hidden style="margin-top:8px" class="block" role="group" aria-labelledby="postPanelTitle"><strong id="postPanelTitle">Postes del portón</strong><label for="rise">Saliente sobre el cajón (cm)</label><br><input id="rise" type="number" min="0" max="200" step="any" value="19" style="width:68px;font:inherit;padding:5px"> <output id="estimate">2,84 m de alto</output><small>Hueco libre 497,5 cm · Cajón hasta 2,65 m</small><small>Dos tubos soldados por poste. Sección estimada de 80 × 80 mm, uno detrás del otro.</small></div><div id="dimUI" hidden style="margin-top:8px" class="block" role="group" aria-labelledby="dimUITitle"><strong id="dimUITitle">Cotas</strong><select id="zone" aria-label="Zona de cotas" style="font:inherit;color:inherit;padding:5px;border:1px solid #9dbaba;border-radius:6px"><option value="">Según la vista</option><option value="shed">Caseta</option><option value="frame">Estructura</option><option value="terrace">Porche solar del solárium</option><option value="entry">Porche de entrada</option><option value="access">Acceso y porche</option><option value="house">Fachada</option><option value="gate">Portón</option><option value="posts">Postes</option><option value="garden">Jardín</option><option value="roof">Solárium</option></select><small><b style="color:#00635d">Real o derivada</b> · <b style="color:#914411">≈ Estimada</b></small></div><div id="shedUI" hidden style="margin-top:8px;line-height:1.75" class="block" role="group" aria-labelledby="shedUITitle"><strong id="shedUITitle">Caseta de obra</strong><label><input id="shedOn" type="checkbox" checked> Mostrar caseta</label><br><label for="shedType">Modelo</label><select id="shedType" style="display:block;width:100%;max-width:215px;padding:7px;border:1px solid #9dbaba;border-radius:8px;color:inherit;background:white;font:inherit"><option value="front">2,25 m · Puerta frontal</option><option value="side">1,85 m · Puerta lateral</option></select><label><input id="doorOpen" type="checkbox"> Abrir puerta</label><br><label><input id="cut" type="checkbox"> Ver interior en sección</label><br><label><input id="equipment" type="checkbox" checked> Equipos y estantes</label><small id="shedSize"></small><small>Distribución orientativa</small></div></header>
 <aside><button aria-label="Acercar" onclick="zoom(.83)">+</button><button aria-label="Alejar" onclick="zoom(1.2)">−</button><button aria-label="Restablecer vista" onclick="view(idx)">↺</button></aside>
 <section id="editor">
 <div style="display:flex;align-items:center;justify-content:space-between"><b>Porche solar</b><button id="closeEdit" aria-label="Cerrar editor">✕</button></div>
@@ -150,6 +150,8 @@ if(B.r<-.5){
 }
 if(B.r>1.5){gl_FragColor=vec4(.04,.44,.44,1.);return;}
 float sh=max(max(hit(vec3(0,0,-8.8),vec3(5.9,5.97,0)),hit(vec3(2.37,2.85,-5.),vec3(5.9,5.97,2))),max(hit(vec3(0,5.98,-6.71),vec3(3.43,8.5,-2.08)),hit(vec3(8.76,0,-16.75),vec3(8.87,1.8,7.5))));
+sh=max(sh,hit(vec3(2.22,2.30,7.045),vec3(7.53,2.65,7.365)));
+sh=max(sh,hit(vec3(2.3875,0.,7.421),vec3(7.3625,2.30,7.52)));
 sh=max(sh,hit(vec3(0,0,7.44),vec3(8.8,2.1,7.53)));
 if(P.y>5.97){
 sh=max(sh,hit(vec3(2.37,5.98,1.70),vec3(5.9,7.38,2.)));
@@ -290,20 +292,29 @@ const meterBack=7.28
 fence(0,0,meterBack,4)
 fence(8.74,-16.75,7.5,12)
 box(0,0,-16.75,8.8,1.8,.07,steel)
-const meterStart=V.length;box(0,0,meterBack,1.29,2,.24,white);box(1.29,0,7.44,1.05,2,.08,black)
+const opening=4.975,gateCenter=4.875,tubeSide=.08,caseTop=2.65,shutterH=caseTop-.35
+const jambL=gateCenter-opening/2,jambR=gateCenter+opening/2
+const axisL=jambL-tubeSide/2,axisR=jambR+tubeSide/2
+const meterStart=V.length;box(0,0,meterBack,1.29,2,.24,white);box(1.29,0,7.44,jambL-tubeSide-1.29,2,.08,black)
 box(1.39,.09,7.417,.85,1.82,.02,0x394550);box(1.66,.86,7.3,.34,.34,.11,black)
-box(7.41,0,7.44,1.39,1.98,.08,0x687073)
-box(2.34,0,7.45,5.07,2.18,.06,black)
-for(let j=0;j<28;j++)box(2.34,.077*j,7.421,5.07,.062,.105,0x414c56)
+box(jambR+tubeSide,0,7.44,8.8-jambR-tubeSide,1.98,.08,0x687073)
+box(jambL,0,7.45,opening,shutterH,.06,black)
+for(let j=0;j<30;j++)box(jambL,shutterH*j/30,7.421,opening,shutterH/30-.015,.105,0x414c56)
 box(1.235,0,7.365,.11,2.01,.16,black)
 const postStart=V.length, panel=document.getElementById('postPanel'),rise=document.getElementById('rise')
 function posts(cm){
- for(let x of [2.34,7.41]){
- box(x-.055,0,7.365,.11,2.475+cm/100,.16,0x263645)
- box(x-.055,2.475+cm/100,7.365,.11,.005,.16,0x778490)
+ const top=caseTop+cm/100
+ for(const x of [axisL,axisR]){
+ for(let i=0;i<2;i++){
+ const z=7.365+i*tubeSide
+ box(x-tubeSide/2,0,z,tubeSide,top-.005,tubeSide,i?0x2d3e50:0x263645)
+ box(x-tubeSide/2,top-.005,z,tubeSide,.005,tubeSide,i?0x6e7c89:0x778490)
  }
+ for(const side of [-1,1])box(x+side*tubeSide/2-.0015,0,7.442,.003,top-.005,.006,0x405263)
+ }
+ document.getElementById('estimate').textContent=top.toFixed(2).replace('.',',')+' m de alto'
 }
-posts(Number(rise.value ?? 5))
+posts(Number(rise.value ?? 19))
 const postEnd=V.length
 rise.oninput=()=>{
  if(!rise.value||!rise.validity.valid)return
@@ -311,10 +322,10 @@ rise.oninput=()=>{
  V.splice(postStart,postEnd-postStart,...dst)
  g.bufferSubData(g.ARRAY_BUFFER,postStart*4,new Float32Array(dst))
  dst=D
- document.getElementById('estimate').textContent='Ajuste manual'
+
  buildFrame()
 }
-box(2.22,2.13,7.045,5.31,.35,.32,0x34414b)
+box(2.22,shutterH,7.045,5.31,.35,.32,0x34414b)
 for(let z of [1.96,5.1])box(.06,.003,z,8.68,.005,.012,grey)
 for(let x of [2.91,5.88])box(x,.003,0,.011,.005,7.44,grey)
 for(let i=0;i<2;i++){let x=i?8.57:.13,z=i?1.98:1.93
@@ -341,6 +352,7 @@ function drawDims(){
  if(l<10)return
  let dx=(X-x)/l,dy=(Y-y)/l
  let m=Math.hypot(...add(a,b,-1)),label=(approx?'≈ ':'')+(m<.99?Number((m*100).toFixed(1))+' cm':m.toFixed(2)+' m').replace('.',',')
+ if(title==='Hueco libre')label='497,5 cm'
  if(title==="Chimenea")label="Chimenea "+label
  let w=label.length*7.7+16,c=approx?'#914411':'#00635d',pos
  for(let t of [.5,.36,.64,.22,.78,.1,.9]){
@@ -360,18 +372,18 @@ function drawDims(){
  const width=()=>dim([0,.12,6.35],[8.8,.12,6.35],false,'Ancho')
  const flight=()=>dim([5.9,2.85,0],[5.9,2.85,2],false,'Vuelo')
  const clear=()=>dim([5.9,0,1.98],[5.9,2.85,1.98],true,'Altura libre')
- const gate=()=>dim([2.34,2.48,7.36],[7.41,2.48,7.36],true,'Entre ejes')
- const post=x=>dim([x,2.48,7.365],[x,Math.max(...V.slice(postStart,postEnd).filter((_,i)=>i%9===1)),7.365],true,'Saliente')
+ const gate=()=>dim([jambL,shutterH,7.36],[jambR,shutterH,7.36],false,'Hueco libre')
+ const post=x=>dim([x,caseTop,7.365],[x,Math.max(...V.slice(postStart,postEnd).filter((_,i)=>i%9===1)),7.365],false,'Saliente')
  if(mode==='access'){
  width();dim([7.98,0,0],[7.98,0,7.5],false,'Fondo total');dim([4.5,.1,2],[4.5,.1,7.5],false,'Fondo libre');flight()
  if(!plan)clear()
  }
  if(mode==='house'){flight();clear();dim([0,.15,0],[5.9,.15,0],true,'Fachada');dim([X(246),3,2],[5.9,3,2],true,'Ancho del vuelo')}
  if(mode==='gate'||mode==='posts'){
- if(mode==='posts')post(2.34)
- gate();dim([2.34,0,7.36],[2.34,2.48,7.36],true,'Hasta el cajón')
- if(mode==='gate')post(2.34)
- post(7.41);dim([0,.1,7.35],[8.8,.1,7.35],false,'Ancho total')
+ if(mode==='posts')post(axisL)
+ gate();dim([axisL,0,7.36],[axisL,caseTop,7.36],false,'Hasta el cajón');dim([axisR,0,7.36],[axisR,frame.p,7.36],false,'Altura total')
+ if(mode==='gate')post(axisL)
+ post(axisR);dim([0,.1,7.35],[8.8,.1,7.35],false,'Ancho total')
  }
  if(mode==='garden'){dim([2.98,.12,-15.92],[7.98,.12,-15.92],true,'Piscina');dim([7.98,.12,-15.92],[7.98,.12,-13.62],true,'Piscina');dim([2.98,.12,-13.62],[4.18,.12,-13.62],true,'Playa');dim([4,.12,-16.68],[4,.12,-16.08],true,'Retranqueo trasero');dim([8.14,.12,-14.5],[8.74,.12,-14.5],true,'Retranqueo lateral');dim([.4,.15,-16.75],[.4,.15,Z(94)],true,'Fondo del jardín');dim([5.9,.12,-7],[8.8,.12,-7],true,'Paso lateral')}
  if((mode==='roof'||mode==='terrace')&&frame.chim){
@@ -389,7 +401,7 @@ function drawDims(){
  dim([b,y+h,2],[b,p+h,z+w/2],true,'Longitud inclinada exterior')
  dim([X(246),y+h,2],[5.9,y+h,2],true,'Fachada disponible')
  dim([a+w/2,y+h,2+w],[a+w/2+pitch,y+h,2+w],true,'Separación')
- dim([2.34,0,z],[2.34,p,z],true,'Poste')
+ dim([axisL,0,z],[axisL,p,z],false,'Poste')
  dim([5.9,0,2],[5.9,y,2],true,'Base en fachada')
  }
  if((mode==='terrace'||mode==='roof')&&frame.terrace.enabled){
@@ -777,7 +789,7 @@ function buildFrame(){
  V[j+4]=ny*c;V[j+5]=ny*s+nz
  }
  }
- for(let x of [2.34,7.41])box(x-.056,p-.061,z-.081,.112,.061,.162,accent)
+ for(let x of [axisL,axisR])box(x-.056,p-.061,z-.081,.112,.061,.162,accent)
  for(let x of [X(246)+.14,5.76])box(x-.065,y-.045,2.001,.13,h+.09,w+.008,accent)
  }
  solar(a,b,y,h,w,L,c,s)
@@ -788,7 +800,7 @@ function buildFrame(){
  V.push(...glassFaces)
  dst=D
  g.bufferData(g.ARRAY_BUFFER,new Float32Array(V),g.DYNAMIC_DRAW)
- by('stats').innerHTML=(!by('postsOn').checked?'Sin pilares adicionales<br>':sideMode?'<b>Dos pilares junto a la valla lateral</b><br>':onWall?'<b>Pilar en contadores ≈ '+fmt(p-m)+' m</b><br>':reuseL?'Esquina de entrada en poste del garaje<br>':'<b>Sin pilar sobre el paso peatonal</b><br>')+(by('postsOn').checked&&reuseR?'Esquina lateral en poste del garaje<br>':'')+'<b>'+fmt(b-a)+' × '+fmt(z+w/2-2)+' m</b> · '+fmt((b-a)*(z+w/2-2))+' m² en planta<br>Pendiente hacia el portón '+fmt(slope*100)+' %<br>Entre ejes de tubos '+fmt(pitch)+' m<br><b>Extensión a cada lado</b><br>Fuera de fachada '+fmt(X(246)-a)+' / '+fmt(b-5.9)+' m<br>Desde postes '+fmt(2.34-a)+' / '+fmt(b-7.41)+' m'+(slope<=0?'<br>Atención · Sin caída hacia el portón':'')+(y+h>=3.92?'<br>Revisar cruce con ventana':'')
+ by('stats').innerHTML=(!by('postsOn').checked?'Sin pilares adicionales<br>':sideMode?'<b>Dos pilares junto a la valla lateral</b><br>':onWall?'<b>Pilar en contadores ≈ '+fmt(p-m)+' m</b><br>':reuseL?'Esquina de entrada en poste del garaje<br>':'<b>Sin pilar sobre el paso peatonal</b><br>')+(by('postsOn').checked&&reuseR?'Esquina lateral en poste del garaje<br>':'')+'<b>'+fmt(b-a)+' × '+fmt(z+w/2-2)+' m</b> · '+fmt((b-a)*(z+w/2-2))+' m² en planta<br>Pendiente hacia el portón '+fmt(slope*100)+' %<br>Entre ejes de tubos '+fmt(pitch)+' m<br><b>Extensión a cada lado</b><br>Fuera de fachada '+fmt(X(246)-a)+' / '+fmt(b-5.9)+' m<br>Desde postes '+fmt(axisL-a)+' / '+fmt(b-axisR)+' m'+(slope<=0?'<br>Atención · Sin caída hacia el portón':'')+(y+h>=3.92?'<br>Revisar cruce con ventana':'')
  draw()
 }
 function applyFrame(values){
@@ -815,7 +827,7 @@ by('resetFrame').onclick=()=>{by('frontGap').value=6;by('clipsOn').checked=true;
 by('frameOn').onchange=buildFrame
 by('closeEdit').onclick=()=>{closeSheets();editor.hidden=true;draw()}
 let names=['Conjunto','Fachada','Porche','Portón','Jardín','Planta','Solárium','Cubierta','Postes','Cotas','Estructura','Caseta','Entrada']
-let presets=[[4.4,2,-4.6,.68,.59,31],[3.3,3.5,0,.16,.18,12],[3.8,2.12,0,.12,-.06,6.98],[4.875,1.45,7.45,Math.PI,.29,6.96],[4.4,2,-10,2.75,.48,17],[4.4,0,-4.625,-Math.PI/2,Math.PI/2,15],[3,6.2,-3.9,1.08,.88,14],[2.95,6,-3.9,0,Math.PI/2,15],[2.34,2.395,7.365,3.98,.49,1.48],[4.4,2.25,4.7,.49,.59,16]]
+let presets=[[4.4,2,-4.6,.68,.59,31],[3.3,3.5,0,.16,.18,12],[3.8,2.12,0,.12,-.06,6.98],[4.875,1.45,7.45,Math.PI,.29,6.96],[4.4,2,-10,2.75,.48,17],[4.4,0,-4.625,-Math.PI/2,Math.PI/2,15],[3,6.2,-3.9,1.08,.88,14],[2.95,6,-3.9,0,Math.PI/2,15],[axisL,2.755,7.365,3.98,.49,1.48],[4.4,2.25,4.7,.49,.59,16]]
 let add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),U=k=>g.getUniformLocation(prog,k)
 let billCSV='',weldRows=[]
 const tariffs={},eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'}),roundMoney=n=>Math.round((n+1e-8)*100)/100
@@ -954,13 +966,14 @@ function calculate(){
  const summary=[['Piezas de tubo',sum(()=>1)],['Longitud neta',fmt(meters)+' m'],['Masa de tubos',fmt(mass)+' kg'],['Porches activos',Number(steel||posts||frame.modules>0||frame.rails.length>0)+Number(en.enabled)+Number(rt.enabled)]]
  const version=titles[mode()]+' · '+profile+' mm'
  csv.push([version],...summary)
+ if(steel)csv.push(['Portón · hueco libre (cm)',497.5],['Postes existentes (m)',fmt(p)],['Saliente (cm)',fmt((p-caseTop)*100)])
  const zones=[
  {name:'Garaje',pattern:/^[TPL]/,br:steel?2:0,g:steel?2:0,modules:frame.modules,rf:frame.cross*((steel?n:0)+frame.upper),rails:frame.rails.reduce((a,b)=>a+b,0)/1000},
  {name:'Entrada',pattern:/^E/,br:en.enabled?2:0,g:0,modules:0,rf:0,rails:0},
  {name:'Solárium',pattern:/^S/,br:rt.enabled&&!rt.extra?3:0,g:0,modules:rt.modules,rf:rt.rails.reduce((v,l)=>v+Math.ceil(l/1.2)+1,0),rails:rt.rails.reduce((a,b)=>a+b,0)}
  ].map(z=>({...z,parts:rows.filter(r=>z.pattern.test(r.id))})).filter(z=>z.parts.length||z.modules||z.rails)
 
- let out='<p>'+(steel?'Garaje · '+fmt(b-a)+' m de ancho · '+fmt(y)+' m en fachada · '+fmt(p)+' m sobre portón · ':'')+(ref?'Perfiles de catálogo':'Sección personalizada, peso teórico sin radios')+'</p><div class="totals">'+summary.map(([t,v])=>'<div>'+t+'<b>'+v+'</b></div>').join('')+'</div>'
+ let out='<p>'+(steel?'Garaje · '+fmt(b-a)+' m de ancho · '+fmt(y)+' m en fachada · '+fmt(p)+' m sobre portón · Hueco libre 497,5 cm · 2 postes existentes de doble tubo soldado, excluidos de la compra · ':'')+(ref?'Perfiles de catálogo':'Sección personalizada, peso teórico sin radios')+'</p><div class="totals">'+summary.map(([t,v])=>'<div>'+t+'<b>'+v+'</b></div>').join('')+'</div>'
  for(const z of zones)if(z.parts.length)out+=table('01 · Tubos · '+z.name,['Pieza','Sección (mm)','Ud.','Eje (mm)','Bruto mín. (mm)','Total (m)','kg'],z.parts.map(r=>[r.id+' · '+r.desc,r.group?'100 × 100 × 4':profile,r.qty,r.len,r.blank,fmt(r.len*r.qty/1000),fmt(r.len*r.qty*(r.group?11.9:kg)/1000)]))
  out+='<p>Pared de marco de '+cfg.thickness+' mm y pilares de 4 mm. Las longitudes son nominales, redondeadas al milímetro. '+(steel?'Los longitudinales del garaje salvan '+mm(L)+' mm en planta y '+mm(y-p)+' mm de desnivel. Para dos testas verticales, la envolvente añade '+fmt(extra*1000)+' mm. ':'')+'Los pilares descuentan los 18 mm de la base representada. No se descuentan holguras ni cartelas.</p>'
  const kerf=Math.max(0,Math.min(15,Number(by('kerf').value)||0)),plan=[],missing=[],costs=[]
