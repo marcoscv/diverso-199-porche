@@ -61,6 +61,20 @@ header .block,#editor .block,#editor>details{min-width:0;margin:12px 0;padding:1
 #bill .inputs b{flex-basis:100%}#bill #effort{padding:10px 0;line-height:1.55}
 .zoneCard{padding:10px 12px;border:1px solid #b2cdc6;border-radius:10px;background:#f2f8f6;margin:8px 0;line-height:1.55;overflow-wrap:anywhere}
 #profileMode{width:63%}#profileFields input{width:65px}#profileInfo{display:block;font-weight:bold;margin:6px 0}
+header{padding:10px;overflow-wrap:anywhere}
+@media(min-width:1001px) and (min-height:581px){
+ header{max-width:274px}
+ header:has(details:not([hidden])){width:274px}
+}
+header details.block{margin:8px 0 0;padding:0;max-width:100%;font-size:13px;line-height:1.45}
+header details.block>summary{margin:0;padding:10px;border-radius:11px;background:#e4f2ee;color:#124e47;font-weight:650;font-size:14px;cursor:pointer}
+header details.block[open]{padding:0 10px 10px}
+header details.block[open]>summary{margin:0 -10px 10px;border-radius:11px 11px 0 0}
+#postPanel input{border:1px solid #90aca6;border-radius:7px;color:inherit}
+#postPanel output{font-size:12px}
+#postPanel small{margin-top:7px;line-height:1.4}
+#editor #centerPV{flex:none;white-space:nowrap;overflow-wrap:normal}
+#lateralText{min-width:0;margin-right:5px}
 </style>
 <dialog id="bill" aria-labelledby="billTitle">
 <div class="billhead"><h2 id="billTitle">Presupuesto y despiece</h2><button onclick="by('bill').close()">Cerrar ×</button></div>
@@ -85,7 +99,7 @@ header .block,#editor .block,#editor>details{min-width:0;margin:12px 0;padding:1
 <div class="actions"><button id="exportBill">Descargar CSV</button><button onclick="window.print()">Imprimir / PDF</button></div>
 </dialog>
 <canvas tabindex=0 aria-label="Maqueta tridimensional de la vivienda"></canvas><svg id="overlay" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;fill:none" aria-label="Cotas del modelo"></svg><div id=tags></div>
-<header><button id="mirror" aria-pressed="false">Invertir vivienda</button><div id="postPanel" hidden style="margin-top:8px" class="block" role="group" aria-labelledby="postPanelTitle"><strong id="postPanelTitle">Postes del portón</strong><label for="rise">Altura junto a la puerta peatonal (cm)</label><br><input id="rise" type="number" min="1" max="500" step="any" value="284" style="width:78px;font:inherit;padding:5px"> <output id="estimate"></output><br><label for="riseFar">Altura junto a la canaleta (cm)</label><br><input id="riseFar" type="number" min="1" max="500" step="any" value="281" style="width:78px;font:inherit;padding:5px"> <output id="farEstimate"></output><br><label for="drop">Caída entre bases hacia la canaleta (cm)</label><br><input id="drop" type="number" step="any" placeholder="Sin medir" style="width:110px;font:inherit;padding:5px"><small>Positiva si la base de la canaleta está más baja. El cálculo compara las puntas. El suelo 3D se representa plano.</small><small id="levelResult" aria-live="polite"></small><small>Hueco libre 497,5 cm · Saliente peatonal medido 19 cm</small><small>Dos tubos soldados por poste. Sección estimada de 80 × 80 mm, uno detrás del otro.</small></div><div id="dimUI" hidden style="margin-top:8px" class="block" role="group" aria-labelledby="dimUITitle"><strong id="dimUITitle">Cotas</strong><select id="zone" aria-label="Zona de cotas" style="font:inherit;color:inherit;padding:5px;border:1px solid #9dbaba;border-radius:6px"><option value="">Según la vista</option><option value="shed">Caseta</option><option value="frame">Estructura</option><option value="terrace">Porche solar del solárium</option><option value="entry">Porche de entrada</option><option value="access">Acceso y porche</option><option value="house">Fachada</option><option value="gate">Portón</option><option value="posts">Postes</option><option value="garden">Jardín</option><option value="roof">Solárium</option></select><small><b style="color:#00635d">Real o derivada</b> · <b style="color:#914411">≈ Estimada</b></small></div><div id="shedUI" hidden style="margin-top:8px;line-height:1.75" class="block" role="group" aria-labelledby="shedUITitle"><strong id="shedUITitle">Caseta de obra</strong><label><input id="shedOn" type="checkbox" checked> Mostrar caseta</label><br><label for="shedType">Modelo</label><select id="shedType" style="display:block;width:100%;max-width:215px;padding:7px;border:1px solid #9dbaba;border-radius:8px;color:inherit;background:white;font:inherit"><option value="front">2,25 m · Puerta frontal</option><option value="side">1,85 m · Puerta lateral</option></select><label><input id="doorOpen" type="checkbox"> Abrir puerta</label><br><label><input id="cut" type="checkbox"> Ver interior en sección</label><br><label><input id="equipment" type="checkbox" checked> Equipos y estantes</label><small id="shedSize"></small><small>Distribución orientativa</small></div></header>
+<header><button id="mirror" aria-pressed="false">Invertir vivienda</button><details id="postPanel" hidden style="margin-top:8px" class="block" aria-labelledby="postPanelTitle"><summary id="postPanelTitle">Postes del portón</summary><label for="rise">Altura junto a la puerta peatonal (cm)</label><br><input id="rise" type="number" min="1" max="500" step="any" value="284" style="width:78px;font:inherit;padding:5px"> <output id="estimate"></output><br><label for="riseFar">Altura junto a la canaleta (cm)</label><br><input id="riseFar" type="number" min="1" max="500" step="any" value="281" style="width:78px;font:inherit;padding:5px"> <output id="farEstimate"></output><br><label for="drop">Caída entre bases hacia la canaleta (cm)</label><br><input id="drop" type="number" step="any" placeholder="Sin medir" style="width:110px;font:inherit;padding:5px"><small>Valor positivo si la base junto a la canaleta está más baja.</small><small id="levelResult" aria-live="polite"></small><small>Hueco libre 497,5 cm · Saliente peatonal medido 19 cm</small><small>Dos tubos soldados por poste. Sección estimada de 80 × 80 mm, uno detrás del otro.</small></details><div id="dimUI" hidden style="margin-top:8px" class="block" role="group" aria-labelledby="dimUITitle"><strong id="dimUITitle">Cotas</strong><select id="zone" aria-label="Zona de cotas" style="font:inherit;color:inherit;padding:5px;border:1px solid #9dbaba;border-radius:6px"><option value="">Según la vista</option><option value="shed">Caseta</option><option value="frame">Estructura</option><option value="terrace">Porche solar del solárium</option><option value="entry">Porche de entrada</option><option value="access">Acceso y porche</option><option value="house">Fachada</option><option value="gate">Portón</option><option value="posts">Postes</option><option value="garden">Jardín</option><option value="roof">Solárium</option></select><small><b style="color:#00635d">Real o derivada</b> · <b style="color:#914411">≈ Estimada</b></small></div><details id="shedUI" hidden style="margin-top:8px;line-height:1.75" class="block" aria-labelledby="shedUITitle"><summary id="shedUITitle">Caseta de obra</summary><label><input id="shedOn" type="checkbox" checked> Mostrar caseta</label><br><label for="shedType">Modelo</label><select id="shedType" style="display:block;width:100%;max-width:215px;padding:7px;border:1px solid #9dbaba;border-radius:8px;color:inherit;background:white;font:inherit"><option value="front">2,25 m · Puerta frontal</option><option value="side">1,85 m · Puerta lateral</option></select><label><input id="doorOpen" type="checkbox"> Abrir puerta</label><br><label><input id="cut" type="checkbox"> Ver interior en sección</label><br><label><input id="equipment" type="checkbox" checked> Equipos y estantes</label><small id="shedSize"></small><small>Distribución orientativa</small></details></header>
 <aside><button aria-label="Acercar" onclick="zoom(.83)">+</button><button aria-label="Alejar" onclick="zoom(1.2)">−</button><button aria-label="Restablecer vista" onclick="view(idx)">↺</button></aside>
 <section id="editor">
 <div style="display:flex;align-items:center;justify-content:space-between"><b>Porche solar</b><button id="closeEdit" aria-label="Cerrar editor">✕</button></div>
@@ -767,7 +781,7 @@ function levelNote(){
  const el=by('drop')
  const delta=Math.round(((nearTop-farTop)*100+Number(el.value))*100)/100
  const result=!el.value||!el.validity.valid?'Desnivel de las puntas pendiente de medir':delta===0?'Puntas a la misma cota':'Punta junto a la canaleta '+fmt(Math.abs(delta))+' cm más '+(delta>0?'baja':'alta')
- return result+' · Geometría esquemática sin pendiente de suelo. Nivelación excluida del presupuesto.'
+ return result+' · Suelo 3D plano. Nivelación sin valorar.'
 }
 function buildFrame(){
  by('levelResult').textContent=levelNote()
@@ -1198,6 +1212,8 @@ function view(i){closeSheets();idx=i;editor.hidden=![10,12,13,14].includes(i);by
  let q=i===12?[1.23,1.56,1.05,.38,.12,3.98]:i===11&&compactShed()?[.68,1.13,6.35,1.94,by("cut").checked?.64:.20,3.98]:i===11?(by("cut").checked?[.68,1.1,6.18,1.92,.22,3.55]:[.73,1.17,5.93,2.57,.14,4.05]):presets[i===10?9:i];T=q.slice(0,3);[A,E,R]=q.slice(3);plan=i==5||i==7;draw()}
 function draw(){
 by("shedUI").hidden=idx!==11&&idx!==10;panel.hidden=idx!==8&&idx!==3&&idx!==10
+panel.open=idx===8||idx===3
+by("shedUI").open=idx===11
 by('desktopViews').value=by('views').value=idx
 by('measure').setAttribute('aria-pressed',String(show))
 by('tools').textContent='Editar'
