@@ -52,27 +52,38 @@ button:active{box-shadow:inset 0 2px 4px #102e3033}
 #editor #layoutRow{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
 #editor #layoutRow[hidden]{display:none}
 #editor #roofLayout{width:100%}
+header .block,#editor .block,#editor>details{min-width:0;margin:12px 0;padding:10px;border:1px solid #a6c5bf;border-radius:12px;background:white;overflow-wrap:anywhere}
+.block>strong,#prices h3{display:block;background:#e4f2ee;color:#124e47;padding:8px 10px;border-radius:10px 10px 0 0;margin:-10px -10px 10px;font-size:14px}
+#prices h3{margin:18px 0 0}.block select,.block input,#bill input{max-width:100%;box-sizing:border-box}
+#bill .priceRow{grid-template-columns:minmax(0,1fr) 78px minmax(74px,22%)}#bill .priceRow output{overflow-wrap:anywhere}
+#bill .priceRow small{display:block}#bill .inputs{flex-wrap:wrap}
+#bill .inputs label{min-width:0}#bill .inputs input{width:100px}
+#bill .inputs b{flex-basis:100%}#bill #effort{padding:10px 0;line-height:1.55}
 </style>
 <dialog id="bill" aria-labelledby="billTitle">
-<div class="billhead"><h2 id="billTitle">Despiece del porche</h2><button onclick="by('bill').close()">Cerrar ×</button></div>
+<div class="billhead"><h2 id="billTitle">Presupuesto y despiece</h2><button onclick="by('bill').close()">Cerrar ×</button></div>
 <p class="notice">Estimación para pedir presupuesto. Se cuentan las capas activas y las dimensiones de la maqueta. Antes de fabricar hay que medir en obra y validar cargas, flecha, arriostramiento, apoyos y uniones.</p>
 <div class="inputs">
-<label>Barras de marco<select id="stock"><option value="6000">6 m</option><option value="12000">12 m · consultar</option></select></label>
+<label>Barras de marco<select id="stock"><option value="6000">6 m</option><option value="12000" selected>12 m · consultar</option></select></label>
 <label>Pérdida por corte (mm)<input type="number" id="kerf" min="0" max="15" value="3"></label>
 </div>
+<div id="effort"></div>
+<details><summary>Hipótesis de cargas y montaje</summary>
+<div class="inputs" id="params"></div>
+<p>Coeficientes globales de viento en valor absoluto para comparar escenarios. Ajusta la exposición y la nieve al emplazamiento. Las fijaciones por placa son una provisión económica.</p><p>Tiempos por persona en horas · 0,08 por corte, 0,20 por encuentro, 0,025 por arranque de cordón más la longitud dividida por el rendimiento y 0,18 por perforación. Montaje · 4 h de preparación, 0,16 por metro de tubo, 0,8 por pilar, 0,5 por ménsula, 0,65 por módulo, 0,09 por fijación de guía, 0,4 por m² de entrada y 6 h adicionales en solárium.</p></details>
 <label style="display:block;padding:14px 0;font-weight:650"><input id="estimateOn" type="checkbox"> Estimar precios</label>
 <section id="estimator" hidden>
 <div id="priceSummary" aria-live="polite"></div>
-<p>Introduce tarifas sin IVA. Deja en blanco lo pendiente y escribe 0 para excluir una partida. Los ejemplos son ficticios y solo rellenan huecos. Las piezas largas se cotizan aparte por unidad.</p>
-<div class="actions"><button id="examples">Cargar ejemplos</button><button id="clearPrices">Vaciar tarifas</button><label>IVA (%) <input id="tax" type="number" value="21" min="0" max="100" step=".1" style="width:64px"></label></div>
+<p>Tarifas de simulación sin IVA, editables. Vacío deja una partida pendiente y 0 la excluye. Las provisiones de caseta y electricidad incluyen instalación. No se incluyen baterías, proyecto, licencias, refuerzos ni cimentaciones nuevas.</p>
+<div class="actions"><button id="examples">Completar tarifas vacías</button><button id="clearPrices">Vaciar tarifas</button><label>Imprevistos (%) <input id="reserve" type="number" value="10" min="0" max="100" style="width:65px"></label><label>IVA (%) <input id="tax" type="number" value="21" min="0" max="100" step=".1" style="width:64px"></label></div>
 <div id="prices"></div>
-<small>Estimación según las capas visibles. IVA editable de ejemplo. Las tarifas se conservan durante esta sesión.</small>
+<small>Estimación según las capas visibles. IVA editable de ejemplo. Las tarifas se conservan durante esta sesión. Las piezas largas fuera de barra llevan un suplemento inicial del 25 %.</small>
 </section>
 <div id="report"></div>
 <div class="actions"><button id="exportBill">Descargar CSV</button><button onclick="window.print()">Imprimir / PDF</button></div>
 </dialog>
 <canvas tabindex=0 aria-label="Maqueta tridimensional de la vivienda"></canvas><svg id="overlay" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;fill:none" aria-label="Cotas del modelo"></svg><div id=tags></div>
-<header><button id="mirror" aria-pressed="false">Invertir vivienda</button><div id="postPanel" hidden style="margin-top:8px"><label for="rise">Saliente sobre el cajón (cm)</label><br><input id="rise" type="number" min="0" max="200" step="any" value="15" style="width:68px;font:inherit;padding:5px"> <output id="estimate">Estimación inicial</output><small>Ambos postes · Solo referencia geométrica</small></div><div id="dimUI" hidden style="margin-top:8px"><select id="zone" aria-label="Zona de cotas" style="font:inherit;color:inherit;padding:5px;border:1px solid #9dbaba;border-radius:6px"><option value="">Según la vista</option><option value="shed">Caseta</option><option value="frame">Estructura</option><option value="terrace">Porche solar del solárium</option><option value="entry">Porche de entrada</option><option value="access">Acceso y porche</option><option value="house">Fachada</option><option value="gate">Portón</option><option value="posts">Postes</option><option value="garden">Jardín</option><option value="roof">Solárium</option></select><small><b style="color:#00635d">Real o derivada</b> · <b style="color:#914411">≈ Estimada</b></small></div><div id="shedUI" hidden style="margin-top:8px;line-height:1.75"><label><input id="shedOn" type="checkbox" checked> Caseta de obra</label><br><label for="shedType">Modelo</label><select id="shedType" style="display:block;width:100%;max-width:215px;padding:7px;border:1px solid #9dbaba;border-radius:8px;color:inherit;background:white;font:inherit"><option value="front">2,25 m · Puerta frontal</option><option value="side">1,85 m · Puerta lateral</option></select><label><input id="doorOpen" type="checkbox"> Abrir puerta</label><br><label><input id="cut" type="checkbox"> Ver interior en sección</label><br><label><input id="equipment" type="checkbox" checked> Equipos y estantes</label><small id="shedSize"></small><small>Distribución orientativa</small></div></header>
+<header><button id="mirror" aria-pressed="false">Invertir vivienda</button><div id="postPanel" hidden style="margin-top:8px" class="block" role="group" aria-labelledby="postPanelTitle"><strong id="postPanelTitle">Postes del portón</strong><label for="rise">Saliente sobre el cajón (cm)</label><br><input id="rise" type="number" min="0" max="200" step="any" value="15" style="width:68px;font:inherit;padding:5px"> <output id="estimate">Estimación inicial</output><small>Ambos postes · Solo referencia geométrica</small></div><div id="dimUI" hidden style="margin-top:8px" class="block" role="group" aria-labelledby="dimUITitle"><strong id="dimUITitle">Cotas</strong><select id="zone" aria-label="Zona de cotas" style="font:inherit;color:inherit;padding:5px;border:1px solid #9dbaba;border-radius:6px"><option value="">Según la vista</option><option value="shed">Caseta</option><option value="frame">Estructura</option><option value="terrace">Porche solar del solárium</option><option value="entry">Porche de entrada</option><option value="access">Acceso y porche</option><option value="house">Fachada</option><option value="gate">Portón</option><option value="posts">Postes</option><option value="garden">Jardín</option><option value="roof">Solárium</option></select><small><b style="color:#00635d">Real o derivada</b> · <b style="color:#914411">≈ Estimada</b></small></div><div id="shedUI" hidden style="margin-top:8px;line-height:1.75" class="block" role="group" aria-labelledby="shedUITitle"><strong id="shedUITitle">Caseta de obra</strong><label><input id="shedOn" type="checkbox" checked> Mostrar caseta</label><br><label for="shedType">Modelo</label><select id="shedType" style="display:block;width:100%;max-width:215px;padding:7px;border:1px solid #9dbaba;border-radius:8px;color:inherit;background:white;font:inherit"><option value="front">2,25 m · Puerta frontal</option><option value="side">1,85 m · Puerta lateral</option></select><label><input id="doorOpen" type="checkbox"> Abrir puerta</label><br><label><input id="cut" type="checkbox"> Ver interior en sección</label><br><label><input id="equipment" type="checkbox" checked> Equipos y estantes</label><small id="shedSize"></small><small>Distribución orientativa</small></div></header>
 <aside><button aria-label="Acercar" onclick="zoom(.83)">+</button><button aria-label="Alejar" onclick="zoom(1.2)">−</button><button aria-label="Restablecer vista" onclick="view(idx)">↺</button></aside>
 <section id="editor">
 <div style="display:flex;align-items:center;justify-content:space-between"><b>Porche solar</b><button id="closeEdit" aria-label="Cerrar editor">✕</button></div>
@@ -96,9 +107,9 @@ button:active{box-shadow:inset 0 2px 4px #102e3033}
 <label>Acabado<select id="entryMaterial"><option value="light">Translúcido</option><option value="solid">Opaco</option></select></label>
 <small>2,27 × 1,92 m · Dos apoyos laterales y fijaciones a fachada orientativos. Sin placas solares.</small>
 </details>
-<button id="quickBill">Despiece y uniones</button><div class="layers"><label><input id="solarOn" type="checkbox" checked>Placas</label><label><input id="railsOn" type="checkbox" checked>Guías</label><label><input id="frameOn" type="checkbox" checked>Tubos</label><label><input id="postsOn" type="checkbox" checked>Pilares</label></div>
+<button id="quickBill">Costes y despiece</button><div class="block" role="group" aria-label="Elementos del garaje"><strong>Elementos del garaje</strong><div class="layers"><label><input id="solarOn" type="checkbox" checked>Placas</label><label><input id="railsOn" type="checkbox" checked>Guías</label><label><input id="frameOn" type="checkbox" checked>Tubos</label><label><input id="postsOn" type="checkbox" checked>Pilares</label></div>
 <label><input id="clipsOn" type="checkbox" checked> Mostrar grapas</label>
-<label for="frontGap">Margen al travesaño <output id="frontVal"></output></label>
+</div><div class="block" role="group" aria-label="Placas del garaje"><strong>Placas del garaje</strong><label for="frontGap">Margen al travesaño <output id="frontVal"></output></label>
 <input id="frontGap" type="range" min="4" max="65" value="6" style="width:100%">
 <label for="lateral">Posición lateral <output id="sideValue"></output></label>
 <input id="lateral" type="range" min="0" max="1000" step="1" value="500">
@@ -107,14 +118,14 @@ button:active{box-shadow:inset 0 2px 4px #102e3033}
 <label>Panel <select id="watts"><option value="550">550 W</option><option value="605">605 W</option></select></label><label>Distribución <select id="orientation"><option value="V">Vertical</option><option value="H">Horizontal</option><option value="M">Mixta</option></select></label>
 <div id="pvInfo" aria-live="polite"></div><small>Fachada · Pulsa cada placa para quitarla o reponerla</small><div id="pvGrid"></div><div style="display:flex;justify-content:space-between;align-items:center"><small>Portón</small><button id="pvAll" style="padding:4px">Reponer todas</button></div>
 <small id="refPV"></small>
-<div class="opts"><button id="full">Todo el ancho</button><button id="narrow">Portón</button><button id="plus">Portón + 2</button></div>
+</div><div class="block" role="group" aria-label="Estructura del garaje"><strong>Estructura del garaje</strong><div class="opts"><button id="full">Todo el ancho</button><button id="narrow">Portón</button><button id="plus">Portón + 2</button></div>
 <details><summary>Dimensiones de la estructura</summary><div id="fields"></div></details>
 <div id="stats" aria-live="polite"></div>
 <small><b style="color:#a8490c">Naranja</b> · Apoyos propuestos</small>
 <small>Distribución geométrica. Guías, grapas y perfiles ilustrativos. La franja sin placas incluye los tubos. Murete de contadores estimado. Su capacidad como apoyo y la de los demás elementos están sin verificar.</small>
-<div class="opts"><button id="resetFrame">Restablecer</button></div>
+</div><div class="opts"><button id="resetFrame">Restablecer</button></div>
 </section>
-<div id="mobile"><select aria-label="Vistas" id="views"></select><button id="tools">Editar</button><button id="measure">Cotas</button><button id="flip" aria-pressed="false">Invertir</button><button id="adjust" aria-label="Ajustes" style="font-size:19px">⚙</button></div><nav id=bar><label for="desktopViews">Vistas</label><select id="desktopViews"></select><button id="editDesktop">Editar</button><button id="toggleDims" title="Cotas (C)">Cotas</button><button id="billOpen">Despiece</button></nav><footer>Doble clic para centrar · Arrastra para girar · Rueda para acercar · Mayús + arrastre para mover</footer>
+<div id="mobile"><select aria-label="Vistas" id="views"></select><button id="tools">Editar</button><button id="measure">Cotas</button><button id="flip" aria-pressed="false">Invertir</button><button id="adjust" aria-label="Ajustes" style="font-size:19px">⚙</button></div><nav id=bar><label for="desktopViews">Vistas</label><select id="desktopViews"></select><button id="editDesktop">Editar</button><button id="toggleDims" title="Cotas (C)">Cotas</button><button id="billOpen">Costes y despiece</button></nav><footer>Doble clic para centrar · Arrastra para girar · Rueda para acercar · Mayús + arrastre para mover</footer>
 <script>
 const cv=document.querySelector('canvas'),g=cv.getContext('webgl',{antialias:true}),V=[],D=[],C=[]
 if(!g)document.querySelector('header').innerHTML='Activa WebGL en el navegador para ver la maqueta.'
@@ -409,8 +420,8 @@ const fmt=n=>n.toFixed(2).replace('.',',')
 const fields=[['left','Retirar por la entrada',0,230,1,'cm'],['right','Retirar por el lateral',0,135,1,'cm'],['height','Base en fachada',285,370,1,'cm'],['meter','Altura del murete',100,245,1,'cm'],['count','Tubos longitudinales',2,20,1,''],['width','Ancho del tubo',40,160,5,'mm'],['depth','Canto del tubo',60,300,5,'mm']]
 by('fields').innerHTML=fields.map(([id,label,min,max,step,unit])=>'<label>'+label+' <span><input type="number" id="f_'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+cfg[id]+'"> '+unit+'</span></label>').join('')
 function solar(a,b,y,h,w,L,c,s){
- frame.rails=[]
- function rail(x,y,z,w,h,d,m){frame.rails.push(Math.round(1000*Math.max(w,d)));box(x,y,z,w,h,d,m)}
+ frame.rails=[];frame.cross=0;frame.upper=0
+ function rail(x,y,z,w,h,d,m){if(!y)frame.cross++;else if(d>w)frame.upper++;frame.rails.push(Math.round(1000*Math.max(w,d)));box(x,y,z,w,h,d,m)}
  const watts=Number(by('watts').value)||550,long=watts===605?2.333:2.278
  const landscape=['H','M'].includes(by('orientation').value),dx=landscape?long:1.134,dz=landscape?1.134:long
  by('refPV').textContent='JA Solar '+(watts===605?'JAM72D40-605/LB':'JAM72S30')+' · '+Math.round(long*1000)+' × 1134 mm · Junta de 20 mm'
@@ -794,32 +805,58 @@ let presets=[[4.4,2,-4.6,.68,.59,31],[3.3,3.5,0,.16,.18,12],[3.8,2.12,0,.12,-.06
 let add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),U=k=>g.getUniformLocation(prog,k)
 let billCSV='',weldRows=[]
 const tariffs={},eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'}),roundMoney=n=>Math.round((n+1e-8)*100)/100
+const assumptions=[
+ ['snow','Nieve en planta (kN/m²)',.6],['wind','Presión básica (kN/m²)',.5],['low','Exposición baja',1.3],['high','Exposición solárium',1.7],
+ ['down','Presión global (+)',.6],['up','Succión global (−)',1.2],['light','550 W (kg)',27.3],['heavy','605 W (kg)',32.5],
+ ['sheet','Entrada (kg/m²)',8],['bolts','Fijaciones por base',4],['wall','Fijaciones por ménsula',2],['speed','Soldeo efectivo (m/h)',4]]
+by('params').innerHTML=assumptions.map(([id,label,v])=>'<label>'+label+' <input id="par_'+id+'" type="number" min="'+(id==='speed'?.1:0)+'" step="'+(['bolts','wall'].includes(id)?1:.01)+'" value="'+v+'"></label>').join('')
+by('params').onchange=calculate
+let refreshCost,work
 let priceCSV='',items=[]
 function budget(plan,missing,pc,en,meters){
+ const {ground,wall,roof,gate,brackets,fix,drill,railFix,shop,site,cords,seam,cuts,raised,pv,steelRate}=work
+ const head=label=>['',label,0]
+
  const watts=Number(by('watts').value)||550
  const stockM=group=>plan.filter(p=>p[0]===group).reduce((s,p)=>s+p[1]*p[2]/1000,0)
  const spec=cfg.depth+'×'+cfg.width+'×4'
  items=[
- ['frame'+spec,'Barras '+spec,stockM('Marco'),'m',24],
+ head('Acero y protección'),['frame'+spec,'Barras '+spec,stockM('Marco'),'m',steelRate],
  ['post','Pilares 100×100×4',stockM('Pilares'),'m',21],
- ...Array.from(new Set(missing)).map(id=>['special'+spec+id,'Pieza larga '+id,missing.filter(x=>x===id).length,'ud.',null]),
+ ...Array.from(new Set(missing)).map(id=>['special'+spec+id,'Pieza larga '+id,missing.filter(x=>x===id).length,'ud.',roundMoney(parseInt(id.split(' · ')[1])/1000*steelRate*1.25)]),
+ ['coat','Protección de tubos',meters,'m',6],
+ head('Uniones y apoyos'),
+ ['ground','Placa de suelo',ground,'ud.',32],['wall','Placa sobre contadores',wall,'ud.',38],
+ ['roof','Placa sobre cubierta',roof,'ud.',42],['seal','Sellado de bases en cubierta',roof,'ud.',48],
+ ['gate','Adaptador de portón',gate,'ud.',35],['gatekit','Tornillería del portón',gate*2,'ud.',4],
+ ['bracket','Ménsula de fachada o casetón',brackets,'ud.',45],
+ ['anchor','Anclaje de suelo',fix[0],'ud.',8],['anchorW','Anclaje de murete',fix[1],'ud.',12],
+ ['anchorR','Anclaje de cubierta',fix[2],'ud.',14],['anchorB','Anclaje de ménsula',fix[3],'ud.',12],
+ ['wire','Hilo, gas y abrasivos',seam,'m',3],
+ head('Cubiertas y generación'),
+ ['railFix','Fijaciones de guías',railFix,'ud.',3.5],
  ['pv'+watts,'Panel '+watts+' W',frame.modules,'ud.',watts===605?115:95],
  ['rail','Guías solares',frame.rails.reduce((x,y)=>x+y,0)/1000,'m',10],
  ['clip','Grapas',by('clipsOn').checked?frame.clips:0,'ud.',2],
- ['base','Bases de pilares',pc,'ud.',25],
- ['coat','Acabado del acero',meters,'m',6],
  ['roofPV'+frame.terrace.watts,'Solárium · panel '+frame.terrace.watts+' W',frame.terrace.modules,'ud.',frame.terrace.watts===605?115:95],
  ['roofRails','Solárium · guías',frame.terrace.rails.reduce((a,b)=>a+b,0),'m',10],
  ['roofClips','Solárium · grapas',frame.terrace.clips,'ud.',2],
  ['entry'+en.clear,'Cubierta entrada y remates',en.cover?en.W*Math.hypot(en.d,en.k*en.d):0,'m²',65],
- [compactShed()?'shedSide':'shed',compactShed()?'Caseta lateral 1,85 m':'Caseta frontal 2,25 m',by('shedOn').checked?1:0,'lote',null],
- ['fix','Anclajes y tornillería',meters?1:0,'lote',null],
- ['labour','Fabricación, soldadura y montaje',meters?1:0,'lote',null],
- ['electric','Equipos y trabajos eléctricos',(frame.modules+frame.terrace.modules)?1:0,'lote',null],
- ['extra','Transporte y otros gastos',1,'lote',null]
- ].filter(x=>x[2]>0)
- by('prices').innerHTML=items.map(([id,label,qty,unit],i)=>'<div class="priceRow"><label for="rate'+i+'">'+label+'<small>'+Number(qty.toFixed(3)).toLocaleString('es-ES')+' '+unit+'</small></label><input id="rate'+i+'" type="number" step="0.01" min="0" placeholder="€/ '+unit+'" value="'+(tariffs[id]??'')+'"><output id="part'+i+'"></output></div>').join('')
- items.forEach(([id],i)=>{by('rate'+i).value=tariffs[id]??'';by('rate'+i).oninput=e=>{tariffs[id]=e.target.value;priceTotal()}})
+ [compactShed()?'shedSide':'shed',compactShed()?'Caseta lateral 1,85 m':'Caseta frontal 2,25 m',by('shedOn').checked?1:0,'lote',compactShed()?1650:1900],
+ ['electric','Cableado, protecciones y conexión',pv?1:0,'lote',850],
+ ['inverter','Inversor instalado',pv?1:0,'lote',1250],
+ head('Taller y obra'),
+ ['cutting','Cortes y preparación',cuts*.08,'h',32],
+ ['fit','Presentación y punteo',shop,'h',35],
+ ['welding','Soldeo · '+cords+' cordones',work.weldHours,'h',38],
+ ['holes','Perforación y anclaje',drill*.18,'h',36],
+ ['site','Izado y montaje mecánico',site,'h',36],
+ ['lift','Medios de elevación',meters||pv?1:0,'lote',raised?620:270],
+ ['extra','Transporte',meters||pv?1:0,'lote',175]
+ ].filter(x=>!x[0]||x[2]>0)
+ items.forEach(([id,,,u,v])=>{if(id&&tariffs[id]===undefined)tariffs[id]=String(v)})
+ by('prices').innerHTML=items.map(([id,label,qty,unit],i)=>!id?'<h3>'+label+'</h3>':'<div class="priceRow"><label for="rate'+i+'">'+label+'<small>'+Number(qty.toFixed(3)).toLocaleString('es-ES')+' '+unit+'</small></label><input id="rate'+i+'" type="number" step="0.01" min="0" placeholder="€/ '+unit+'" value="'+(tariffs[id]??'')+'"><output id="part'+i+'"></output></div>').join('')
+ items.forEach(([id],i)=>{if(!id)return;by('rate'+i).value=tariffs[id]??'';by('rate'+i).oninput=e=>{tariffs[id]=e.target.value;priceTotal()}})
  priceTotal()
 }
 function priceTotal(){
@@ -827,6 +864,7 @@ function priceTotal(){
  const lines=['','Estimador orientativo en EUR sin IVA · Revisar tarifas de ejemplo','Concepto;Cantidad;Unidad;Precio unitario;Importe']
  const decimal=x=>String(x).replace('.',',')
  items.forEach(([id,label,q,u],i)=>{
+ if(!id){lines.push(label);return}
  const v=tariffs[id],valid=v!==undefined&&v!==''&&Number.isFinite(+v)&&+v>=0
  const amount=valid?roundMoney(q*Number(v)):0
  if(valid)priced++;else pending++
@@ -834,18 +872,20 @@ function priceTotal(){
  by('part'+i).textContent=valid?eur(amount):'Pendiente'
  lines.push([label,decimal(+q.toFixed(3)),u,valid?decimal(v):'',valid?decimal(amount):'Pendiente'].join(';'))
  })
- net=roundMoney(net)
+ const reserve=Math.min(100,Math.max(0,+by('reserve').value||0)),margin=roundMoney(net*reserve/100)
+ lines.push('Coste directo;'+decimal(roundMoney(net)),'Imprevistos '+reserve+'%;'+decimal(margin))
+ net=roundMoney(net+margin)
  let pct=Number(by('tax').value),taxValid=by('tax').value!==''&&pct>=0&&pct<=100,vat=taxValid?roundMoney(net*pct/100):0
- let total=roundMoney(net+vat),caption=pending?'Subtotal parcial':'Total estimado'
- by('priceSummary').innerHTML='<b>'+caption+' · '+(priced&&taxValid?eur(total):'Pendiente')+'</b><br>Base '+eur(net)+' · IVA '+(taxValid?eur(vat):'pendiente')+'<br>'+pending+' partidas pendientes de valorar'
+ let total=roundMoney(net+vat),caption=pending||work.partial?'Subtotal parcial':'Total estimado'
+ by('priceSummary').innerHTML='<b>'+caption+' · '+(priced&&taxValid?eur(total):'Pendiente')+'</b><br>Imprevistos '+eur(margin)+' incluidos<br>Base '+eur(net)+' · IVA '+(taxValid?eur(vat):'pendiente')+'<br>'+pending+' partidas pendientes de valorar'
  lines.push('Base;'+decimal(net),'IVA (%);'+(taxValid?decimal(pct):'Pendiente'),'IVA;'+(taxValid?decimal(vat):'Pendiente'),caption+';'+(priced&&taxValid?decimal(total):'Pendiente'),'Sin valorar;'+pending)
  priceCSV=lines.join('\r\n')
  return {net,vat,total,pending}
 }
 by('estimateOn').onchange=()=>{by('estimator').hidden=!by('estimateOn').checked;calculate()}
-by('tax').oninput=priceTotal
+by('reserve').oninput=by('tax').oninput=priceTotal
 by('examples').onclick=()=>{items.forEach(([id,l,q,u,v],i)=>{if(v!=null&&(tariffs[id]==null||tariffs[id]===''))by('rate'+i).value=tariffs[id]=String(v)});priceTotal()}
-by('clearPrices').onclick=()=>{items.forEach(([id],i)=>by('rate'+i).value=tariffs[id]='');priceTotal()}
+by('clearPrices').onclick=()=>{items.forEach(([id],i)=>id&&(by('rate'+i).value=tariffs[id]=''));priceTotal()}
 function calculate(){
  const {a,b,y,z,p,h,w,m,onWall,reuseR}=frame,n=cfg.count,active=id=>by(id).checked
  const steel=active('frameOn'),posts=active('postsOn'),L=z-2-1.5*w,sl=(y-p)/L
@@ -904,42 +944,95 @@ function calculate(){
  costs.push([group?'Pilares':'Marco',total,fmt(total*(group?11.9:kg))])
  }
  out+=table('02 · Reparto de barras',['Familia','Barras','Largo (mm)','Piezas por barra (mm)','Resto / barra (mm)'],plan)
- if(missing.length){let msg='Pendientes de suministro en una pieza · '+missing.join(' / ')+'. No incluidas en la compra calculada. Consultar barras más largas. No se presuponen empalmes.';out+='<p class="notice">'+msg+'</p>';csv.push([msg])}
+ if(missing.length){let msg='Pendientes de suministro en una pieza · '+missing.join(' / ')+'. Fuera del reparto de barras y valoradas aparte en el estimador. Consultar barras más largas. No se presuponen empalmes.';out+='<p class="notice">'+msg+'</p>';csv.push([msg])}
  out+=table('Compra '+(missing.length?'parcial':'estimada'),['Familia','m comprados','kg brutos'],costs)
- out+='<small>Reparto de mayor a menor, sin garantizar el mínimo. Pilares en barras de 6 m. Se reservan '+kerf+' mm por pieza, sin saneo de extremos. Precios por metro de barra completa, sin mano de obra, transporte, protección ni otros componentes.</small>'
- const joints=[['Longitudinal a travesaño',steel?2*n:0,'Testas inclinadas'],['Cabeza de pilar a marco',steel?pc-(en.posts?2:0)-(rt.posts?(rt.extra?7:5):0):0,'Encuentro superior'],['Pilar a placa de base',pc,'Base nueva'],['Marco a poste de garaje',steel?2:0,'Apoyo existente'],['Marco al vuelo de fachada',steel?2:0,'Posición orientativa']]
- if(en.enabled)joints.push(['Entrada · tubos a travesaños',2*en.n,'Testas inclinadas'],['Entrada · fachada',2,'Ubicación estimada'],['Entrada · cabeza de pilar',en.posts?2:0,'Encuentro superior'])
- if(rt.enabled)joints.push(['Solárium · tubos a travesaños',2*rt.n,'Testas inclinadas'],['Solárium · cabeza de pilar',rt.posts?(rt.extra?7:5):0,'Encuentro superior'])
- out+=table('03 · Uniones y soldaduras',['Encuentro','Posiciones','Detalle pendiente'],joints)
- out+='<p><b>'+joints.reduce((v,r)=>v+r[1],0)+' posiciones de unión.</b> Una posición puede llevar varios cordones o resolverse con tornillos. No hay un número de soldaduras ni metros de cordón definidos. Faltan el detalle de cada nudo, esfuerzos, tipo de unión, garganta, caras soldadas, longitud eficaz y procedimiento de soldeo.</p>'
+ out+='<small>Reparto de mayor a menor, sin garantizar el mínimo. Pilares en barras de 6 m. Se reservan '+kerf+' mm por pieza, sin saneo de extremos. El peso de compra solo incluye barras completas. El presupuesto desglosa los demás conceptos.</small>'
+ const par=Object.fromEntries(assumptions.map(([id,label,v])=>{
+ const el=by('par_'+id),x=el.value
+ if(x==null||x===''||!el.validity.valid)el.value=v
+ return [id,+el.value]
+ }))
+ const count=pattern=>sum(r=>+pattern.test(r.id))
+ const ground=count(/^(P1|P2|E3)$/),wall=count(/^P3$/),roof=count(/^S[6789]$/)
+ const gate=steel?2:0,brackets=gate+(en.enabled?2:0)+(rt.enabled&&!rt.extra?3:0)
+ const fix=[ground*par.bolts,wall*par.bolts,roof*par.bolts,brackets*par.wall],drill=fix.reduce((a,b)=>a+b,0)
+ const railFix=frame.cross*((steel?n:0)+frame.upper)+rt.rails.reduce((v,l)=>v+Math.ceil(l/1.2)+1,0)
+ const perimeter=2*(cfg.depth+cfg.width)
+ const joints=[
+ ['Garaje · longitudinal a travesaño',steel?2*n:0,4,perimeter],
+ ['Entrada · longitudinal a travesaño',en.enabled?2*en.n:0,4,perimeter],
+ ['Solárium · longitudinal a travesaño',rt.enabled?2*rt.n:0,4,perimeter],
+ ['Pilar a base',pc,4,400],['Cabeza de pilar',pc-(steel?0:count(/^P/)),2,200],
+ ['Adaptador a marco',gate,2,160],['Ménsula atornillada',brackets,0,0]]
+ out+=table('03 · Apoyos y fijaciones',['Soporte','Placas o adaptadores','Fijaciones'],[['Suelo',ground,fix[0]],['Murete',wall,fix[1]],['Cubierta',roof,fix[2]],['Fachada y casetón',brackets,fix[3]],['Portón',gate,2*gate]])
+ out+='<p>'+drill+' perforaciones previstas y '+railFix+' fijaciones de guía estimadas por cruces principales y tramos de hasta 1,20 m en terraza. No se asigna capacidad al pavimento, los postes ni la fábrica.</p>'
  weldRows=joints
- out+='<details><summary>Medir cordones según detalle de taller</summary><p>Introduce el número de cordones y su longitud total por posición, en mm. Usa cero para uniones sin soldadura. Los campos vacíos quedan pendientes.</p><div id="weldFields">'+joints.map(([name,count],i)=>count?'<div class="inputs"><b>'+name+' × '+count+'</b><label>Cordones por posición<input type="number" min="0" id="wc'+i+'"></label><label>mm por posición<input type="number" min="0" id="wl'+i+'"></label></div>':'').join('')+'</div><p id="weldResult" aria-live="polite"></p></details>'
+ out+='<h3>Soldadura de taller</h3><p id="weldResult" aria-live="polite"></p><details><summary>Editar cordones por encuentro</summary><p>Hipótesis de coste por posición. Longitud total de todos sus cordones, sin dimensionar garganta ni resistencia. Usa dos ceros para una unión sin soldar.</p><div id="weldFields">'+joints.map(([name,count,c,l],i)=>count?'<div class="inputs"><b>'+name+' × '+count+'</b><label>Cordones <input type="number" min="0" id="wc'+i+'" value="'+c+'"></label><label>mm totales <input type="number" min="0" id="wl'+i+'" value="'+l+'"></label></div>':'').join('')+'</div></details>'
  if(en.cover){let note='Entrada · Cubierta '+(en.clear?'translúcida':'opaca')+' de '+fmt(en.W*Math.hypot(en.d,en.k*en.d))+' m² y 4 perfiles de remate de '+fmt(Math.hypot(en.d,en.k*en.d))+' m. No incluidos en el peso del acero.';out+='<p>'+note+'</p>';csv.push([note])}
  if(rt.enabled){let note='Solárium · Comprobar posición y distancias a chimenea y antena. Verificar apoyo en el casetón, pilares laterales, forjado, viento e impermeabilización antes de ejecutar.';out+='<p class="notice">'+note+'</p>';csv.push([note])}
  const rails=Array.from(new Set(frame.rails)).map(l=>{let q=frame.rails.filter(v=>v===l).length;return ['Guía de referencia 42 × 40',q,l,fmt(q*l/1000)]})
  if(rt.cover)rails.push(['Solárium · panel '+rt.watts+' W',rt.modules,'—','—'],['Solárium · grapas',rt.clips,'—','—'],...rt.rails.slice(0,3).filter((_,i)=>i!==1).map(l=>['Solárium · guía',2,mm(l),fmt(2*l)]))
  out+=table('04 · Sistema solar y accesorios',['Elemento','Ud.','Largo (mm)','Total (m)'],[...rails,['Grapas representadas',active('clipsOn')?frame.clips:0,'—','—'],['Paneles de '+(by('watts').value||550)+' W',frame.modules,'—','—'],['Bases simbólicas de pilares',pc,'—','—']])
- out+='<p>Las guías se cuentan por tramos continuos, sin descontar empalmes. Faltan fijaciones de guías, tornillería, anclajes, placas definitivas y posibles refuerzos. No se incluyen los dos postes existentes en la compra.</p>'
+ const loads=[],pressures=[],weights=[],beams=[]
+ function zone(name,pattern,modules,watts,rails,k,exposure,span,spacing,area=0){
+ const steelMass=sum(r=>pattern.test(r.id)?r.len*(r.group?11.9:kg)/1000:0)
+ if(!steelMass&&!modules&&!rails&&!area)return
+ const skin=area||modules*1.134*(watts===605?2.333:2.278)
+ const coverMass=area?area*par.sheet:modules*(watts===605?par.heavy:par.light)
+ const A=skin/Math.hypot(1,k),dead=steelMass+coverMass+rails*.9,G=dead*.00981,S=A*par.snow
+ const q=par.wind*exposure,W=q*A*par.down,U=q*A*par.up
+ const load=Math.max(S+.6*W,W+.5*S)
+ weights.push([name,fmt(A),fmt(steelMass),fmt(coverMass),fmt(rails*.9),fmt(dead)])
+ loads.push([name,...[G,S,W,U,1.35*G+1.5*load,Math.max(0,1.5*U-.8*G)].map(fmt)])
+ const angle=Math.atan(Math.abs(k))*180/Math.PI,i=Math.min(5,Math.floor(angle/5))
+ const local=a=>angle>30||!A?'—':fmt(q*(a[i]+(a[i+1]-a[i])*(angle/5-i)))
+ pressures.push([name,fmt(angle),fmt(q),local([1.8,2.1,2.4,2.7,2.9,3.1,3.2]),local([2.2,2.5,2.7,3,3,3.2,3.8])])
+ if(!spacing)return
+ const D=cfg.depth,B=cfg.width,I=(B*D**3-(B-8)*(D-8)**3)/12,l=span*1000
+ const line=.00981*kg+spacing*((A?load/A:0)+(skin?(coverMass+rails*.9)*.00981/skin:0))
+ beams.push([name,fmt(span),fmt(spacing),fmt(line),fmt(line*span**2/8),fmt(5*line*l**4/(384*210000*I))])
+ }
+ zone('Garaje',/^[TPL]/,frame.modules,+by('watts').value||550,frame.rails.reduce((a,b)=>a+b,0)/1000,sl,par.low,L,steel?Math.min(frame.pitch,(b-a)/2):0)
+ if(rt.enabled)zone('Solárium',/^S/,rt.modules,rt.watts,rt.rails.reduce((a,b)=>a+b,0),rt.k,par.high,rt.d-2*w,(rt.end-rt.x-w)/4)
+ if(en.enabled)zone('Entrada',/^E/,0,0,0,en.k,par.low,en.L,(en.W-w)/(en.n-1),en.cover?en.W*en.d*Math.hypot(1,en.k):0)
+ out+=table('05 · Peso instalado',['Zona','Planta cubierta (m²)','Tubos kg','Cubierta kg','Guías kg','Total kg'],weights)
+ out+=table('Acciones verticales por zona · kN',['Zona','Peso G','Nieve S','Viento ↓','Succión ↑','ELU ↓','Equilibrio ↑'],loads)
+ out+=table('Viento local · kN/m²',['Zona','Pendiente °','Básica × exposición','Pico ↓','Pico ↑'],pressures)
+ out+=table('Longitudinal tipo · servicio',['Zona','Luz m','Banda m','kN/m','Momento kN·m','Flecha mm'],beams)
+ out+='<p>Modelo parcial sobre superficie cubierta. Guías 0,9 kg/m. Excluye herrajes, viento en tubos, acumulaciones junto a paredes, mantenimiento y acciones horizontales. Nieve de referencia de Madrid, sin estudio local. Presión y succión globales supuestas, no coeficientes certificados.</p><details><summary>Método y límites del cálculo</summary><p>Descenso 1,35G + 1,5 máx(S + 0,6W, W + 0,5S). Levantamiento neto positivo 1,5U − 0,8G. No son esfuerzos por anclaje. Picos locales orientativos según envolvente de marquesina aislada a un agua, tabla D.10, interpolada entre 0 y 30°. La fachada puede modificar el flujo.</p><p>Viga biapoyada en proyección horizontal con carga uniforme sobre banda cubierta, separación media en solárium y perfil ideal sin radios. Momento qL²/8 y flecha 5qL⁴/(384EI), E = 210 GPa. No resuelve travesaños, voladizos, torsión, pandeo, cargas puntuales ni estabilidad del conjunto.</p><a href="https://www.codigotecnico.org/pdf/Documentos/SE/DBSE-AE.pdf">CTE DB-SE-AE</a> · <a href="https://www.codigotecnico.org/pdf/Documentos/SE/DBSE.pdf">DB-SE</a></details>'
+ csv.push(...assumptions.map(([id,label])=>[label,par[id]]))
  out+='<h3>Antes de encargar material</h3><p>Verificar la distancia y altura real de los apoyos, el soporte resistente del vuelo, las cimentaciones, los postes del portón y el murete de contadores. Comprobar peso propio, cargas de paneles, viento y succión, nieve y deformación. Revisar la opción sin pilares por separado.</p><p>Referencias de masa · Incafe 2000 <a href="https://www.incafe2000.com/Esp/p/Tubo-rectangular-estructural-140x80x4" target="_blank" rel="noopener">140 × 80 × 4</a> (13,2 kg/m) y <a href="https://www.incafe2000.com/Esp/p/Tubo-cuadrado-estructural-100x100x4" target="_blank" rel="noopener">100 × 100 × 4</a> (11,9 kg/m). <a href="https://boe.es/buscar/doc.php?id=BOE-A-2021-13681" target="_blank" rel="noopener">Código Estructural</a>.</p>'
  by('report').innerHTML=out
- by('weldFields').oninput=updateWeld
- updateWeld()
- csv.push([],['Las posiciones de unión no son cordones. Soldaduras y fijaciones pendientes de cálculo.'],['Pérdida por corte (mm)',kerf])
- billCSV=csv.map(line=>line.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n')
- if(by('estimateOn').checked)budget(plan,missing,pc,en,meters)
+ const cuts=2*sum(()=>1),pv=frame.modules+rt.modules,raised=rt.enabled
+ const shop=.2*joints.reduce((s,j)=>s+j[1],0)
+ const site=(meters?4+meters*.16+pc*.8+brackets*.5:0)+pv*.65+railFix*.09+(raised?6:0)+(en.cover?en.W*en.d*.4:0)
+ work={ground,wall,roof,gate,brackets,fix,drill,railFix,shop,site,cuts,raised,pv,steelRate:roundMoney(kg*1.82)}
+ const incomplete=(steel&&!posts&&!porton)||(!steel&&(posts||frame.modules||frame.rails.length))||(frame.modules&&(!frame.rails.length||!active('clipsOn')))||(rt.enabled&&!rt.posts)||(en.enabled&&!en.posts)
+ refreshCost=()=>{
+ const {seam,cords,pending}=work
+ work.weldHours=seam/par.speed+cords*.025
+ const hours=shop+cuts*.08+work.weldHours+drill*.18+site
+ work.partial=incomplete||pending>0
+ by('effort').innerHTML='<b>'+fmt(hours)+' horas-persona · '+fmt(hours/16)+' jornadas equivalentes de dos personas</b><br>'+cuts+' cortes · '+cords+' cordones ('+fmt(seam)+' m) · '+drill+' perforaciones<br><small>Taller y montaje mecánico. Excluye caseta y electricidad.'+(raised?' Incluye trabajo en cubierta.':'')+'</small>'+(work.partial?'<p class="notice">Estimación parcial. Revisa las capas ocultas y los cordones pendientes.</p>':'')
+ billCSV=[...csv,['Horas-persona',hours.toFixed(2)],['Cortes',cuts],['Fijaciones de guía',railFix],['Pérdida por corte (mm)',kerf],[work.partial?'Estimación parcial':'Estimación orientativa']].map(line=>line.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n')
+ if(active('estimateOn'))budget(plan,missing,pc,en,meters)
+ }
+ by('weldFields').oninput=()=>{updateWeld();refreshCost()}
+ updateWeld();refreshCost()
  return {meters,mass,pc,plan,missing,rows,joints}
 }
 const weldData={}
 function updateWeld(){
  let total=0,length=0,pending=0,lines=[]
- weldRows.forEach(([name,count],i)=>{
+ weldRows.forEach(([name,count,cc,ll],i)=>{
  if(!count)return
  const c=by('wc'+i),l=by('wl'+i)
- if(c.dataset&&!c.dataset.ready){c.dataset.ready='1';[c.value,l.value]=weldData[i]||['','']}
- weldData[i]=[c.value,l.value]
+ const key=name+ll;if(!c.weldReady){c.weldReady=true;[c.value,l.value]=weldData[key]||[String(cc),String(ll)]}
+ weldData[key]=[c.value,l.value]
  if(!c.value||!l.value||+c.value<0||+l.value<0||!Number.isInteger(+c.value)||(+c.value===0)!==(+l.value===0)){pending+=count;return}
  total+=count*c.value;length+=count*l.value;lines.push([name,count,c.value,l.value].join(';'))
  })
+ Object.assign(work,{cords:total,seam:length/1000,pending})
  by('weldResult').textContent=total+' cordones · '+fmt(length/1000)+' m · '+pending+' posiciones pendientes'
  return ['Encuentro;Posiciones;Cordones por posición;mm por posición',...lines,by('weldResult').textContent].join('\r\n')
 }
