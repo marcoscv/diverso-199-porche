@@ -110,7 +110,7 @@ header .block,#editor .block,#editor>details{min-width:0;margin:12px 0;padding:1
 <small>2,27 × 1,92 m · Dos apoyos laterales y fijaciones a fachada orientativos. Sin placas solares.</small>
 </details>
 <div class="block" role="group" aria-label="Perfiles"><strong>Perfiles de los porches</strong>
-<label>Versión <select id="profileMode"><option value="opt">Optimizada</option><option value="old">Actual</option><option value="custom">Personalizada</option></select></label>
+<label>Versión <select id="profileMode"><option value="opt">Optimizada</option><option value="old">Original</option><option value="custom">Personalizada</option></select></label>
 <small id="profileInfo" aria-live="polite"></small><small>Pilares de 100 × 100 × 4 mm en todas las versiones.</small>
 <div id="profileFields" hidden></div></div><button id="quickBill">Costes y despiece</button><div class="block" role="group" aria-label="Elementos del garaje"><strong>Elementos del garaje</strong><div class="layers"><label><input id="solarOn" type="checkbox" checked>Placas</label><label><input id="railsOn" type="checkbox" checked>Guías</label><label><input id="frameOn" type="checkbox" checked>Tubos</label><label><input id="postsOn" type="checkbox" checked>Pilares</label></div>
 <label><input id="clipsOn" type="checkbox" checked> Mostrar grapas</label>
@@ -424,7 +424,7 @@ let cfg={left:0,right:0,height:315,meter:200,count:8,width:80,depth:160,thicknes
 const fmt=n=>n.toFixed(2).replace('.',',')
 const fields=[['left','Retirar por la entrada',0,230,1,'cm'],['right','Retirar por el lateral',0,135,1,'cm'],['height','Base en fachada',285,370,1,'cm'],['meter','Altura del murete',100,245,1,'cm'],['count','Tubos longitudinales',2,20,1,''],['width','Ancho del tubo',40,160,5,'mm'],['depth','Canto del tubo',60,300,5,'mm'],['thickness','Espesor',2,10,.5,'mm']]
 const profiles={opt:{depth:160,width:80,thickness:3},old:{depth:140,width:80,thickness:4},custom:{depth:160,width:80,thickness:3}}
-const titles={opt:'Optimizada',old:'Actual',custom:'Personalizada'}
+const titles={opt:'Optimizada',old:'Original',custom:'Personalizada'}
 const mode=()=>by('profileMode').value||'opt'
 const section=()=>[cfg.depth,cfg.width,cfg.thickness].join('×')
 const linearMass=()=>({'140×80×4':13.2,'160×80×3':11.23}[section()]??2*cfg.thickness*(cfg.depth+cfg.width-2*cfg.thickness)*.00785)
@@ -1130,7 +1130,7 @@ by('compare').onclick=()=>{
  by('profileMode').value=choice;Object.assign(cfg,saved);by('frontGap').value=gap;buildFrame();calculate()
  }
  const base=results[1]
- by('comparison').innerHTML='<p>Misma distribución de apoyos. Cargas de cálculo por zona y flecha de un longitudinal tipo. La versión optimizada busca reducir peso y no acredita la resistencia.</p>'+results.map(r=>'<div class="zoneCard"><b>'+r.name+(choice===r.key?' · Seleccionada':'')+'</b><br>'+fmt(r.mass)+' kg de tubos · '+fmt(r.hours)+' h'+(r.total!=null?' · '+eur(r.total):'')+'<br>'+r.loads.join('<br>')+'</div>').join('')+'<p>Optimizada frente a Actual · '+fmt(results[0].mass-base.mass)+' kg'+(base.total!=null&&results[0].total!=null?' · '+eur(results[0].total-base.total):' · Activa precios y completa tarifas para comparar importes.')+'</p>'
+ by('comparison').innerHTML='<p>Misma distribución de apoyos. Cargas de cálculo por zona y flecha de un longitudinal tipo. La versión optimizada busca reducir peso y no acredita la resistencia.</p>'+results.map(r=>'<div class="zoneCard"><b>'+r.name+(choice===r.key?' · Seleccionada':'')+'</b><br>'+fmt(r.mass)+' kg de tubos · '+fmt(r.hours)+' h'+(r.total!=null?' · '+eur(r.total):'')+'<br>'+r.loads.join('<br>')+'</div>').join('')+'<p>Optimizada frente a Original · '+fmt(results[0].mass-base.mass)+' kg'+(base.total!=null&&results[0].total!=null?' · '+eur(results[0].total-base.total):' · Activa precios y completa tarifas para comparar importes.')+'</p>'
 }
 function openBill(){calculate();by('bill').showModal()}
 by('billOpen').onclick=by('quickBill').onclick=openBill
