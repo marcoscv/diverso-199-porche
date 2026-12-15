@@ -138,6 +138,11 @@ header details.block[open]>summary{margin:0 -10px 10px;border-radius:11px 11px 0
 <div id="pvInfo" aria-live="polite"></div><small>Fachada · Pulsa cada placa para quitarla o reponerla</small><div id="pvGrid"></div><div style="display:flex;justify-content:space-between;align-items:center"><small>Portón</small><button id="pvAll" style="padding:4px">Reponer todas</button></div>
 <small id="refPV"></small>
 </div><div class="block" role="group" aria-label="Estructura del garaje"><strong>Estructura del garaje</strong><div class="opts"><button id="full">Todo el ancho</button><button id="narrow">Portón</button><button id="plus">Portón + 2</button></div>
+<details><summary>Apoyo en el portón</summary>
+<label for="shorten">Simular recorte <output id="cutValue"></output></label>
+<input id="shorten" type="range" min="0" max="15" step="1" value="0" style="width:100%">
+<small id="cutPreview" aria-live="polite"></small>
+<small>Ambos postes por igual. Simulación geométrica con suelo plano. El margen al cajón no garantiza la viabilidad del corte.</small></details>
 <details><summary>Dimensiones de la estructura</summary><div id="fields"></div></details>
 <div id="stats" aria-live="polite"></div>
 <small><b style="color:#a8490c">Naranja</b> · Apoyos propuestos</small>
@@ -295,7 +300,7 @@ for(let [x,z,angle] of [[354,950,-.46],[462,904,-.28]]){
   dst[i+1]+=roof
  }
 }
-furniture(383,871,28,.39,28,0,steel)
+
 function fence(x,start,end,count){
  const length=end-start
  box(x,0,start,.06,.26,length,stone)
@@ -319,10 +324,13 @@ for(let j=0;j<30;j++)box(jambL,shutterH*j/30,7.421,opening,shutterH/30-.015,.105
 box(1.235,0,7.365,.11,2.01,.16,black)
 const postStart=V.length, panel=document.getElementById('postPanel'),rise=document.getElementById('rise')
 const riseFar=document.getElementById('riseFar')
-let nearTop,farTop
+const shorten=document.getElementById("shorten")
+let nearTop,farTop,trimM
 function posts(cm,farCm){
- nearTop=cm/100
- farTop=farCm/100
+ shorten.max=Math.max(0,Math.floor(Math.min(cm,farCm)-caseTop*100-1))
+ trimM=Math.min(+shorten.max,+shorten.value||0)/100
+ nearTop=cm/100-trimM
+ farTop=farCm/100-trimM
  for(const [x,top] of [[axisL,nearTop],[axisR,farTop]]){
  for(let i=0;i<2;i++){
  const z=7.365+i*tubeSide
@@ -331,12 +339,12 @@ function posts(cm,farCm){
  }
  for(const side of [-1,1])box(x+side*tubeSide/2-.0015,0,7.442,.003,top-.005,.006,0x405263)
  }
- document.getElementById('farEstimate').textContent=farTop.toFixed(2).replace('.',',')+' m de alto'
- document.getElementById('estimate').textContent=nearTop.toFixed(2).replace('.',',')+' m de alto'
+ document.getElementById('farEstimate').textContent=(farTop+trimM).toFixed(2).replace('.',',')+' m de alto'
+ document.getElementById('estimate').textContent=(nearTop+trimM).toFixed(2).replace('.',',')+' m de alto'
 }
 posts(Number(rise.value ?? 284),Number(riseFar.value ?? 281))
 const postEnd=V.length
-document.getElementById('drop').oninput=riseFar.oninput=rise.oninput=()=>{
+shorten.oninput=document.getElementById('drop').oninput=riseFar.oninput=rise.oninput=()=>{
  if([rise,riseFar].some(el=>!el.value||!el.validity.valid))return
  dst=[];posts(Number(rise.value),Number(riseFar.value))
  V.splice(postStart,postEnd-postStart,...dst)
@@ -415,16 +423,16 @@ function drawDims(){
  }
  if(mode==='roof'){dim([5.9,roof,2],[5.9,roof+1.4,2],false,'Peto');dim([0,roof+2.57,Z(769)],[X(338),roof+2.57,Z(769)],true,'Casetón');dim([X(338),roof+2.57,Z(364)],[X(338),roof+2.57,Z(769)],true,'Casetón');dim([X(338),roof,-4],[X(527),roof,-4],true,'Paso lateral');dim([X(246),roof+1.4,2],[5.9,roof+1.4,2],true,'Frente')}
  if(mode==='frame'&&by('frameOn').checked){
- let {a,b,p,z,h,w,y,pitch}=frame
+ let {a,b,p,z,h,w,y,pitch,offset}=frame
  if(frame.light)dim([4.1,y+h+.09,frontZ],[4.1,y+h+.09,frontZ+frame.light],true,'Franja sin placas')
- if(by('postsOn').checked&&frame.onWall)dim([frame.left,frame.m,7.42],[frame.left,p,7.42],true,'Pilar sobre contadores')
- if(by('postsOn').checked&&!frame.reuseR)dim([frame.right,0,7.388],[frame.right,p,7.388],true,'Pilar lateral')
- dim([a,p+h,z],[b,p+h,z],true,'Ancho')
- dim([b,y+h,frontZ],[b,p+h,z+w/2],true,'Longitud inclinada exterior')
+ if(by('postsOn').checked&&frame.onWall)dim([frame.left,frame.m,7.42],[frame.left,p+offset(frame.left),7.42],true,'Pilar sobre contadores')
+ if(by('postsOn').checked&&!frame.reuseR)dim([frame.right,0,7.388],[frame.right,p+offset(frame.right),7.388],true,'Pilar lateral')
+ dim([a,p+h+offset(a),z],[b,p+h+offset(b),z],true,'Ancho')
+ dim([b,y+h+offset(b),frontZ],[b,p+h+offset(b),z+w/2],true,'Longitud inclinada exterior')
  dim([X(246),y+h,frontZ],[5.9,y+h,frontZ],true,'Fachada disponible')
  dim([a+w/2,y+h,frontZ+w],[a+w/2+pitch,y+h,frontZ+w],true,'Separación')
  dim([axisL,0,z],[axisL,nearTop,z],false,'Poste');dim([axisR,0,z],[axisR,farTop,z],false,'Poste opuesto')
- dim([5.9,0,frontZ],[5.9,y,frontZ],true,'Base en fachada')
+ dim([5.9,0,frontZ],[5.9,y+offset(5.9),frontZ],true,'Base en fachada')
  }
  if((mode==='terrace'||mode==='roof')&&frame.terrace.enabled){
  const {x,end,d,H,F,t,left,wing}=frame.terrace
@@ -456,7 +464,7 @@ let idx=0,T,A,E,R,plan,show=false,eye,r,u,f,S,W,H
 const by=id=>document.getElementById(id),editor=by('editor'),baseCount=V.length
 let cfg={left:0,right:0,height:315,meter:200,count:8,width:80,depth:160,thickness:3},initial={...cfg},frame
 const fmt=n=>n.toFixed(2).replace('.',',')
-const fields=[['left','Retirar por la entrada',0,230,1,'cm'],['right','Retirar por el lateral',0,135,1,'cm'],['height','Base en fachada',285,370,1,'cm'],['meter','Altura del murete',100,245,1,'cm'],['count','Tubos longitudinales',2,20,1,''],['width','Ancho del tubo',40,160,5,'mm'],['depth','Canto del tubo',60,300,5,'mm'],['thickness','Espesor',2,10,.5,'mm']]
+const fields=[['left','Retirar por la entrada',0,230,1,'cm'],['right','Retirar por el lateral',0,135,1,'cm'],['height','Base en fachada (lado peatonal)',285,370,1,'cm'],['meter','Altura del murete',100,245,1,'cm'],['count','Tubos longitudinales',2,20,1,''],['width','Ancho del tubo',40,160,5,'mm'],['depth','Canto del tubo',60,300,5,'mm'],['thickness','Espesor',2,10,.5,'mm']]
 const profiles={opt:{depth:160,width:80,thickness:3},old:{depth:140,width:80,thickness:4},custom:{depth:160,width:80,thickness:3}}
 const titles={opt:'Optimizada',old:'Original',custom:'Personalizada'}
 const mode=()=>by('profileMode').value||'opt'
@@ -790,15 +798,21 @@ function buildFrame(){
 
  V.length=baseCount;dst=V
  let a=cfg.left/100,b=8.8-cfg.right/100,w=cfg.width/1000,h=cfg.depth/1000,n=cfg.count
- let y=cfg.height/100,z=7.445,p=Math.max(nearTop,farTop),L=z-w/2-frontZ-w
+ let y=cfg.height/100,z=7.445,p=nearTop,L=z-w/2-frontZ-w
  let pitch=(b-a-w)/(n-1),slope=(y-p)/L,angle=Math.atan(slope),c=Math.cos(angle),s=Math.sin(angle)
  let main=0x304656,accent=0xf88a36
  const m=cfg.meter/100,left=Math.max(.15,a+.05),right=Math.min(8.65,b-.05)
  const onWall=left+.05<=1.29, reuseL=left>=2.20,reuseR=right<=7.55
  for(let j=meterStart+1;j<meterStart+324;j+=9)if(V[j]>0)V[j]=m
- frame={a,b,y,z,p,h,w,pitch,m,left,right,onWall,reuseL,reuseR}
+ const crossSlope=(farTop-nearTop)/(axisR-axisL),offset=x=>(x-axisL)*crossSlope
+ frame={a,b,y,z,p,h,w,pitch,m,left,right,onWall,reuseL,reuseR,offset,crossSlope}
+ const degrees=rise=>fmt(Math.atan(rise/L)*180/Math.PI)+'°'
+ by('cutValue').textContent=Math.round(trimM*100)+' cm'
+ by('cutPreview').textContent='Pendiente longitudinal '+degrees(y-p)+' · Sin recorte '+degrees(y-p-trimM)+' · Margen mínimo al cajón ≈ '+fmt((Math.min(nearTop,farTop)-caseTop)*100)+' cm'
+
  if(by('postsOn').checked){
  function pillar(x,t,base,top){
+  top+=offset(x)
   box(x-.05,base+.018,t-.05,.10,top-base-.018,.10,main)
   box(x-.058,base,t-.058,.116,.018,.116,accent)
  }
@@ -806,6 +820,7 @@ function buildFrame(){
  if(onWall)pillar(left,7.42,m,p)
  if(!reuseR)pillar(right,7.388,0,p)
  }
+ const frameStart=V.length
  if(by("frameOn").checked){
  box(a,y,frontZ,b-a,h,w,main)
  box(a,p,z-w/2,b-a,h,w,main)
@@ -818,10 +833,16 @@ function buildFrame(){
  V[j+4]=ny*c;V[j+5]=ny*s+nz
  }
  }
- for(const x of [axisL,axisR])box(x-.056,p-.061,z-.081,.112,.061,.162,accent)
+
  for(let x of [X(246)+.14,5.76])box(x-.065,y-.045,frontZ+.001,.13,h+.09,w+.008,accent)
  }
  solar(a,b,y,h,w,L,c,s)
+ // Give both rails and the panel plane the same transverse fall.
+ for(let i=frameStart;i<V.length;i+=9){
+ V[i+1]+=offset(V[i])
+ const nx=V[i+3]-crossSlope*V[i+4],len=Math.hypot(nx,V[i+4],V[i+5])||1
+ V[i+3]=nx/len;V[i+4]/=len;V[i+5]/=len
+ }
  shed()
  glassFaces.length=0;porch();roofSolar()
  dst=glassFaces
@@ -852,7 +873,7 @@ setPorton(false)
 by('full').onclick=()=>{setPorton(false);applyFrame({left:0,right:0})}
 by('plus').onclick=()=>{setPorton(true,true);by('orientation').value='V';applyFrame({left:228,right:0})}
 by('narrow').onclick=()=>{setPorton(true);applyFrame({left:228,right:133})}
-by('resetFrame').onclick=()=>{by('frontGap').value=6;by('clipsOn').checked=true;setPorton(false);for(let k of ['frameOn','solarOn','railsOn','postsOn'])by(k).checked=true;by('orientation').value='V';Object.values(layouts).forEach(v=>v.clear());by('profileMode').value='opt';applyFrame(initial)}
+by('resetFrame').onclick=()=>{by('frontGap').value=6;by('clipsOn').checked=true;setPorton(false);for(let k of ['frameOn','solarOn','railsOn','postsOn'])by(k).checked=true;by('orientation').value='V';Object.values(layouts).forEach(v=>v.clear());by('profileMode').value='opt';applyFrame(initial);shorten.value=0;shorten.oninput()}
 by('frameOn').onchange=buildFrame
 by('closeEdit').onclick=()=>{closeSheets();editor.hidden=true;draw()}
 let names=['Conjunto','Fachada','Porche','Portón','Jardín','Planta','Solárium','Cubierta','Postes','Cotas','Estructura','Caseta','Entrada']
@@ -883,7 +904,7 @@ function budget(plan,missing,pc,en,meters){
  head('Uniones y apoyos'),
  ['ground','Placa de suelo',ground,'ud.',32],['wall','Placa sobre contadores',wall,'ud.',38],
  ['roof','Placa sobre cubierta',roof,'ud.',42],['seal','Sellado de bases en cubierta',roof,'ud.',48],
- ['gate','Adaptador de portón',gate,'ud.',35],['gatekit','Tornillería del portón',gate*2,'ud.',4],
+ ['gate','Unión directa en poste · provisión',gate,'ud.',35],['gateCut','Recorte y repaso de poste',trimM?gate:0,'ud.',45],
  ['bracket','Ménsula de fachada o casetón',brackets,'ud.',45],
  ['anchor','Anclaje de suelo',fix[0],'ud.',8],['anchorW','Anclaje de murete',fix[1],'ud.',12],
  ['anchorR','Anclaje de cubierta',fix[2],'ud.',14],['anchorB','Anclaje de ménsula',fix[3],'ud.',12],
@@ -959,14 +980,18 @@ by('clearPrices').onclick=()=>{items.forEach(([id],i)=>id&&(by('rate'+i).value=t
 function calculate(){
  by('comparison').innerHTML=''
 
- const {a,b,y,z,p,h,w,m,onWall,reuseR}=frame,n=cfg.count,active=id=>by(id).checked
+ const {a,b,y,z,p,h,w,m,onWall,reuseR,offset,crossSlope}=frame,n=cfg.count,active=id=>by(id).checked
  const steel=active('frameOn'),posts=active('postsOn'),L=z-frontZ-1.5*w,sl=(y-p)/L
  const mm=x=>Math.round(x*1000),length=Math.hypot(L,y-p),extra=Math.abs(h*sl)
  const ref=['140×80×4','160×80×3'].includes(section()),profile=section(),kg=linearMass()
  const rows=[],csv=[['Estimación geométrica · No fabricar sin validación']]
  const row=(id,desc,qty,len,group,allow=0)=>{if(qty)rows.push({id,desc,qty,len:mm(len),blank:Math.ceil((len+allow)*1000-1e-6),group})}
- if(steel){row('T','Travesaños fachada y portón',2,b-a,0);row('L','Longitudinales inclinados',n,length,0,extra)}
- if(posts){row('P1',sideMode?'Pilar lateral junto a fachada':'Pilares junto a fachada',sideMode?1:2,y-.018,1);row('P2','Pilar lateral',+!reuseR,p-.018,1);row('P3','Sobre contadores',+onWall,p-m-.018,1)}
+ if(steel){row('T','Travesaños fachada y portón',2,(b-a)*Math.hypot(1,crossSlope),0);row('L','Longitudinales inclinados',n,length,0,extra)}
+ if(posts){
+ row('P1','Fachada · lado canaleta',1,y+offset(frame.right)-.018,1)
+ row('P1b','Fachada · lado peatonal',+!sideMode,y+offset(frame.left)-.018,1)
+ row('P2','Pilar lateral',+!reuseR,p+offset(frame.right)-.018,1)
+ row('P3','Sobre contadores',+onWall,p+offset(frame.left)-m-.018,1)}
  const rt=frame.terrace
  if(rt.enabled){
  const slopeLength=D=>(D-2*w)*Math.hypot(1,rt.k)
@@ -995,14 +1020,14 @@ function calculate(){
  const summary=[['Piezas de tubo',sum(()=>1)],['Longitud neta',fmt(meters)+' m'],['Masa de tubos',fmt(mass)+' kg'],['Porches activos',Number(steel||posts||frame.modules>0||frame.rails.length>0)+Number(en.enabled)+Number(rt.enabled)]]
  const version=titles[mode()]+' · '+profile+' mm'
  csv.push([version],...summary)
- if(steel)csv.push(['Portón · hueco libre (cm)',497.5],['Poste peatonal (m)',fmt(nearTop)],['Poste opuesto (m)',fmt(farTop)],['Caída hacia canaleta (cm)',by('drop').value||'Sin medir'],[levelNote()],['Fondo libre (m)',fmt(clearDepth)],['Bajo vuelo (m)',2.73])
+ if(steel)csv.push(['Portón · hueco libre (cm)',497.5],['Poste peatonal medido (m)',fmt(nearTop+trimM)],['Poste opuesto medido (m)',fmt(farTop+trimM)],['Recorte simulado por poste (cm)',Math.round(trimM*100)],['Pendiente longitudinal (°)',fmt(Math.atan(sl)*180/Math.PI)],['Caída hacia canaleta (cm)',by('drop').value||'Sin medir'],[levelNote()],['Fondo libre (m)',fmt(clearDepth)],['Bajo vuelo (m)',2.73])
  const zones=[
  {name:'Garaje',pattern:/^[TPL]/,br:steel?2:0,g:steel?2:0,modules:frame.modules,rf:frame.cross*((steel?n:0)+frame.upper),rails:frame.rails.reduce((a,b)=>a+b,0)/1000},
  {name:'Entrada',pattern:/^E/,br:en.enabled?2:0,g:0,modules:0,rf:0,rails:0},
  {name:'Solárium',pattern:/^S/,br:rt.enabled&&!rt.extra?3:0,g:0,modules:rt.modules,rf:rt.rails.reduce((v,l)=>v+Math.ceil(l/1.2)+1,0),rails:rt.rails.reduce((a,b)=>a+b,0)}
  ].map(z=>({...z,parts:rows.filter(r=>z.pattern.test(r.id))})).filter(z=>z.parts.length||z.modules||z.rails)
 
- let out='<p>'+(steel?'Garaje · '+fmt(b-a)+' m de ancho · '+fmt(y)+' m en fachada · '+fmt(p)+' m sobre portón · '+levelNote()+' · Hueco libre 497,5 cm · 2 postes existentes de doble tubo soldado, excluidos de la compra · ':'')+(ref?'Perfiles de catálogo':'Sección personalizada, peso teórico sin radios')+'</p><div class="totals">'+summary.map(([t,v])=>'<div>'+t+'<b>'+v+'</b></div>').join('')+'</div>'
+ let out='<p>'+(steel?'Garaje · '+fmt(b-a)+' m de ancho · '+fmt(y)+' m en fachada · '+fmt(p)+' m sobre poste peatonal · '+fmt(farTop)+' m sobre poste opuesto · Apoyo directo · Recorte simulado '+Math.round(trimM*100)+' cm por poste · '+levelNote()+' · Hueco libre 497,5 cm · 2 postes existentes de doble tubo soldado, excluidos de la compra · ':'')+(ref?'Perfiles de catálogo':'Sección personalizada, peso teórico sin radios')+'</p><div class="totals">'+summary.map(([t,v])=>'<div>'+t+'<b>'+v+'</b></div>').join('')+'</div>'
  for(const z of zones)if(z.parts.length)out+=table('01 · Tubos · '+z.name,['Pieza','Sección (mm)','Ud.','Eje (mm)','Bruto mín. (mm)','Total (m)','kg'],z.parts.map(r=>[r.id+' · '+r.desc,r.group?'100 × 100 × 4':profile,r.qty,r.len,r.blank,fmt(r.len*r.qty/1000),fmt(r.len*r.qty*(r.group?11.9:kg)/1000)]))
  out+='<p>Pared de marco de '+cfg.thickness+' mm y pilares de 4 mm. Las longitudes son nominales, redondeadas al milímetro. '+(steel?'Los longitudinales del garaje salvan '+mm(L)+' mm en planta y '+mm(y-p)+' mm de desnivel. Para dos testas verticales, la envolvente añade '+fmt(extra*1000)+' mm. ':'')+'Los pilares descuentan los 18 mm de la base representada. No se descuentan holguras ni cartelas.</p>'
  const kerf=Math.max(0,Math.min(15,Number(by('kerf').value)||0)),plan=[],missing=[],costs=[]
@@ -1033,7 +1058,7 @@ function calculate(){
  return [id,+el.value]
  }))
  const count=pattern=>sum(r=>+pattern.test(r.id))
- const ground=count(/^(P1|P2|E3)$/),wall=count(/^P3$/),roof=count(/^S[6789]$/)
+ const ground=count(/^(P1|P1b|P2|E3)$/),wall=count(/^P3$/),roof=count(/^S[6789]$/)
  const gate=steel?2:0,brackets=gate+(en.enabled?2:0)+(rt.enabled&&!rt.extra?3:0)
  const fix=[ground*par.bolts,wall*par.bolts,roof*par.bolts,brackets*par.wall],drill=fix.reduce((a,b)=>a+b,0)
  const railFix=frame.cross*((steel?n:0)+frame.upper)+rt.rails.reduce((v,l)=>v+Math.ceil(l/1.2)+1,0)
@@ -1042,22 +1067,22 @@ function calculate(){
  for(const z of zones){
  const sumZ=f=>z.parts.reduce((a,r)=>a+r.qty*f(r),0)
  z.m=sumZ(r=>r.len)/1000;z.kg=sumZ(r=>r.len*(r.group?11.9:kg))/1000
- z.pc=sumZ(r=>r.group);z.ground=sumZ(r=>+(/^(P1|P2|E3)$/.test(r.id)))
+ z.pc=sumZ(r=>r.group);z.ground=sumZ(r=>+(/^(P1|P1b|P2|E3)$/.test(r.id)))
  z.wall=sumZ(r=>+(r.id==='P3'));z.roof=z.pc-z.ground-z.wall
  z.drill=z.pc*par.bolts+z.br*par.wall
  z.cuts=2*sumZ(()=>1)
  const ends=2*sumZ(r=>+(/^(L|E2|S4|S5)$/.test(r.id)))
  z.joints=[['Longitudinal a travesaño',ends,4,perimeter],['Pilar a base',z.pc,4,400],
- ['Cabeza de pilar',ends?z.pc:0,2,200],['Adaptador a marco',z.g,2,160],['Ménsula atornillada',z.br,0,0]]
+ ['Cabeza de pilar',ends?z.pc:0,2,200],['Marco sobre poste existente',z.g,2,160],['Ménsula atornillada',z.br,0,0]]
  .filter(r=>r[1]).map(([label,...data])=>[z.name+' · '+label,...data])
  joints.push(...z.joints)
  z.shop=.2*z.joints.reduce((v,r)=>v+r[1],0)
  z.site=z.m*.16+z.pc*.8+z.br*.5+z.modules*.65+z.rf*.09+(z.name==='Solárium'?6:0)+(z.name==='Entrada'&&en.cover?en.W*en.d*.4:0)
  const stockShare=group=>sumZ(r=>r.group===group&&!missing.includes(r.id+' · '+r.blank+' mm')?r.blank:0)
- z.weights={['frame'+profile]:stockShare(0),post:stockShare(1),coat:z.m,ground:z.ground,wall:z.wall,roof:z.roof,seal:z.roof,gate:z.g,gatekit:z.g,bracket:z.br,anchor:z.ground,anchorW:z.wall,anchorR:z.roof,anchorB:z.br,railFix:z.rf,cutting:z.cuts,fit:z.shop,holes:z.drill,site:z.site}
+ z.weights={['frame'+profile]:stockShare(0),post:stockShare(1),coat:z.m,ground:z.ground,wall:z.wall,roof:z.roof,seal:z.roof,gate:z.g,gateCut:z.g,bracket:z.br,anchor:z.ground,anchorW:z.wall,anchorR:z.roof,anchorB:z.br,railFix:z.rf,cutting:z.cuts,fit:z.shop,holes:z.drill,site:z.site}
  }
  for(const z of zones){
- const supports=[['Suelo',z.ground,z.ground*par.bolts],['Murete',z.wall,z.wall*par.bolts],['Cubierta',z.roof,z.roof*par.bolts],['Ménsulas',z.br,z.br*par.wall],['Portón',z.g,2*z.g],['Guías','—',z.rf]].filter(r=>r[1]>0||r[2]>0)
+ const supports=[['Suelo',z.ground,z.ground*par.bolts],['Murete',z.wall,z.wall*par.bolts],['Cubierta',z.roof,z.roof*par.bolts],['Ménsulas',z.br,z.br*par.wall],['Portón · apoyo directo',z.g,'—'],['Guías','—',z.rf]].filter(r=>r[1]>0||r[2]>0)
  if(supports.length)out+=table('03 · Apoyos · '+z.name,['Soporte','Placas o adaptadores','Fijaciones'],supports)
  }
  out+='<p>'+drill+' perforaciones previstas y '+railFix+' fijaciones de guía estimadas por cruces principales y tramos de hasta 1,20 m en terraza. No se asigna capacidad al pavimento, los postes ni la fábrica.</p>'
