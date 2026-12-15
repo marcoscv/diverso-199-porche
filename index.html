@@ -1,0 +1,1062 @@
+<!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Porche solar</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173537;font:14px system-ui;background:linear-gradient(#c2d7e4,#f2f1e9 65%);overflow:hidden}canvas{width:100%;height:100dvh;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,nav,aside{position:fixed;display:flex;align-items:center;gap:5px;background:#fffffff5;border-radius:16px;padding:7px;box-shadow:0 6px 25px #19353517}header{top:18px;left:18px;padding:13px 18px;display:block}small{display:block;color:#52666b;font-size:12px;margin-top:3px}nav{bottom:38px;left:50%;transform:translateX(-50%);max-width:96vw;flex-wrap:wrap;width:max-content;justify-content:center}aside{right:18px;top:18px;flex-direction:column}button{border:1px solid #708a86;background:#f0f6f5;color:#173537;box-shadow:0 1px 2px #143d3924;font:600 13px system-ui;padding:11px 14px;border-radius:10px;cursor:pointer}button:hover{background:#e2ece9}button.on{color:white;background:#165852}aside button{font-size:19px;width:42px;padding:8px}footer{position:fixed;bottom:9px;text-align:center;width:100%;font-size:12px}#tags span{position:fixed;pointer-events:none;background:#123d40;color:white;padding:5px 9px;border-radius:6px;transform:translate(-50%,-50%);font-weight:600;white-space:nowrap}details{max-width:min(330px,65vw);font-size:13px;line-height:1.55}summary{cursor:pointer;margin-top:5px} @media(max-width:680px){button{padding:9px;font-size:12px}footer{font-size:10px}header{top:8px;left:8px}aside{top:8px;right:8px}}
+#editor{position:fixed;right:80px;top:18px;width:274px;max-height:calc(100dvh - 135px);overflow:auto;background:#fffffff7;padding:13px;border-radius:16px;box-shadow:0 6px 25px #19353525;font-size:13px}#editor label{display:flex;align-items:center;justify-content:space-between;margin:6px 0}#editor input{accent-color:#165852}#editor input[type=number]{width:65px;padding:5px;border:1px solid #acbfbd;border-radius:6px;font:inherit}#editor input:invalid{border-color:red}.opts{display:flex;gap:6px;margin-top:8px}.opts button{background:#e2eeeb;padding:8px;flex:auto;font-size:12px}#stats{background:#edf4f2;padding:9px;line-height:1.55;border-radius:10px}#closeEdit{padding:4px 8px}#editor label:first-of-type{justify-content:flex-start;gap:5px}@media(max-width:850px){#editor{right:6px;top:auto;bottom:115px;max-height:34vh;width:min(94vw,300px)}}
+#editor .layers{display:grid;grid-template-columns:1fr 1fr}#editor .layers label{justify-content:flex-start;gap:4px;margin:3px 0}#pvGrid{display:grid;gap:3px;margin:6px 0}#pvGrid button{border-radius:4px;padding:5px 0;background:#e4e9ec;color:#41525e}#pvGrid button[aria-pressed=true]{background:#173853;color:white}#pvInfo{color:#14524f;line-height:1.55}#orientation{padding:4px;border-radius:6px}#editor small{line-height:1.35}#editor details{margin:8px 0}#editor summary{font-weight:600}
+.opts button[aria-pressed=true]{background:#165852;color:white}#mobile{display:none}header{max-height:calc(100dvh - 175px);overflow:auto}#mirror[aria-pressed=true],#mobile button[aria-pressed=true]{background:#165852;color:white}
+#editor select, #mobile select{border:1px solid #9dbaba;border-radius:8px;background:white;color:#163b3a;padding:6px}
+#pvGrid button{min-height:32px}
+@media(max-width:1000px),(max-height:580px){
+ nav,footer,header,#editor{display:none}
+ body{--dock:calc(58px + env(safe-area-inset-bottom))}
+ #mobile{display:flex;position:fixed;bottom:0;left:0;right:0;align-items:center;justify-content:space-around;gap:3px;padding:7px max(4px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));background:#fff;box-shadow:0 -4px 20px #0001;z-index:5}
+ #mobile button,#mobile select{height:44px;padding:4px 7px;font:600 13px system-ui;min-width:0}#mobile select{max-width:31vw}
+ body.settings header,body.editing #editor:not([hidden]){display:block;position:fixed;top:auto;bottom:calc(var(--dock) + 5px);left:6px;right:6px;width:auto;max-height:43dvh;overflow:auto;overscroll-behavior:contain;border-radius:16px;z-index:3}
+ aside{top:8px;right:8px;padding:3px}aside button{height:40px}
+ #editor label,#editor button,header label{min-height:38px;font-size:14px}#editor input,#editor select,header input{font-size:16px}#editor input[type=checkbox],header input[type=checkbox]{width:20px;height:20px}
+ #editor #pvGrid button{font-size:13px;padding:0;min-height:38px}
+ body.editing canvas,body.settings canvas{height:calc(57dvh - var(--dock) - 5px)}
+ canvas{height:calc(100dvh - var(--dock))}
+ @media(orientation:landscape){body.settings aside,body.editing aside{right:305px}body.settings header,body.editing #editor:not([hidden]){left:auto;width:290px;max-height:calc(100dvh - var(--dock) - 16px)}body.settings canvas,body.editing canvas{width:calc(100vw - 300px);height:calc(100dvh - var(--dock))}}
+}
+#bill{width:min(920px,96vw);max-height:92dvh;border:0;border-radius:20px;padding:0 22px 22px;color:#183a3b;line-height:1.5;overscroll-behavior:contain}
+#bill::backdrop{background:#10272999}
+#bill .billhead,.inputs,.actions,.totals{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#bill .billhead{background:white;position:sticky;top:0;justify-content:space-between;padding:12px 0;z-index:1}
+#bill h2{font-size:20px;margin:0}#bill h3{margin:22px 0 6px;font-size:16px}
+#bill button,#billOpen,#quickBill{background:#125953;color:white}
+#bill .notice{background:#fff3df;color:#793c11;padding:12px;border-radius:9px}
+.inputs label,.totals div{flex:1 1 145px;font-size:12px}
+.inputs input,.inputs select{display:block;width:100%;padding:8px;font-size:16px;border:1px solid #aac2bd;border-radius:6px}
+.totals div{background:#e8f4ef;padding:12px;border-radius:10px}.totals b{font-size:20px;display:block}
+#bill table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+#bill td,#bill th{text-align:right;border-bottom:1px solid #dfe8e7;padding:7px;white-space:nowrap}#bill th{background:#eef4f3}#bill :is(td,th):first-child{text-align:left}
+#bill .scroll{overflow:auto}#bill a{color:#145c63}#bill .actions{margin-top:16px}
+#quickBill{width:100%;margin:5px 0}
+@media(max-width:600px){#bill{padding:0 10px 16px}.inputs label,.totals div{flex-basis:42%}#bill h2{font-size:17px}}
+@media print{body:has(#bill[open])>*:not(#bill){display:none!important}body:has(#bill[open]){overflow:visible;background:white}#bill[open]{display:block;position:static;width:100%;max-height:none;overflow:visible;padding:0}#bill .scroll{overflow:visible}#bill .billhead{position:static}#bill button{display:none}#bill table{font-size:11px}#bill tr,#bill .totals{break-inside:avoid}#bill h3{break-after:avoid}}
+nav label{padding-left:10px;font-weight:600}#desktopViews{font:600 14px system-ui;color:#164e49;background:#edf5f2;padding:10px;border:1px solid #aac2bd;border-radius:10px}button[aria-pressed=true],button.on{border-color:#124943;box-shadow:inset 0 0 0 1px #ffffff42}
+#billOpen,#quickBill,#bill button{background:#edf5f3;color:#144844;border-color:#587975}
+@media(hover:hover){button:hover{border-color:#184f49;filter:brightness(.94);box-shadow:0 2px 4px #143d3933}}
+button:active{box-shadow:inset 0 2px 4px #102e3033}
+:is(button,summary,select,input):focus-visible{outline:3px solid #1555bf;outline-offset:2px;box-shadow:0 0 0 2px white}
+#pvGrid{gap:6px}
+#mobile button{flex-shrink:0}
+@media(max-width:365px){#mobile button{padding-inline:4px;font-size:12px}}
+#priceSummary{background:#e5f4ed;padding:12px;border-radius:12px}#priceSummary b{font-size:19px}.priceRow{display:grid;grid-template-columns:1fr minmax(75px,22%) minmax(83px,23%);gap:6px;align-items:center;padding:9px 0;border-bottom:1px solid #dfe8e7}.priceRow input,#tax{font-size:16px;min-width:0;padding:7px;border-radius:6px;border:1px solid #788f88}.priceRow output{text-align:right;font-size:13px;font-weight:600}.priceRow label{overflow-wrap:anywhere}#estimateOn{width:18px;height:18px;vertical-align:middle}#lateral{width:100%;margin:0}#editor #centerPV{padding:5px 9px}#lateralText{font-size:12px}
+#editor,body.editing #editor:not([hidden]){overflow-x:hidden;overflow-y:auto;overflow-wrap:anywhere}
+#editor :is(details,label,select,.layers,.opts){min-width:0;max-width:100%;box-sizing:border-box}
+#editor .layers{grid-template-columns:repeat(2,minmax(0,1fr))}
+#editor .opts{flex-wrap:wrap}
+#editor label{gap:5px}
+#editor #layoutRow{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+#editor #layoutRow[hidden]{display:none}
+#editor #roofLayout{width:100%}
+</style>
+<dialog id="bill" aria-labelledby="billTitle">
+<div class="billhead"><h2 id="billTitle">Despiece del porche</h2><button onclick="by('bill').close()">Cerrar ×</button></div>
+<p class="notice">Estimación para pedir presupuesto. Se cuentan las capas activas y las dimensiones de la maqueta. Antes de fabricar hay que medir en obra y validar cargas, flecha, arriostramiento, apoyos y uniones.</p>
+<div class="inputs">
+<label>Barras de marco<select id="stock"><option value="6000">6 m</option><option value="12000">12 m · consultar</option></select></label>
+<label>Pérdida por corte (mm)<input type="number" id="kerf" min="0" max="15" value="3"></label>
+</div>
+<label style="display:block;padding:14px 0;font-weight:650"><input id="estimateOn" type="checkbox"> Estimar precios</label>
+<section id="estimator" hidden>
+<div id="priceSummary" aria-live="polite"></div>
+<p>Introduce tarifas sin IVA. Deja en blanco lo pendiente y escribe 0 para excluir una partida. Los ejemplos son ficticios y solo rellenan huecos. Las piezas largas se cotizan aparte por unidad.</p>
+<div class="actions"><button id="examples">Cargar ejemplos</button><button id="clearPrices">Vaciar tarifas</button><label>IVA (%) <input id="tax" type="number" value="21" min="0" max="100" step=".1" style="width:64px"></label></div>
+<div id="prices"></div>
+<small>Estimación según las capas visibles. IVA editable de ejemplo. Las tarifas se conservan durante esta sesión.</small>
+</section>
+<div id="report"></div>
+<div class="actions"><button id="exportBill">Descargar CSV</button><button onclick="window.print()">Imprimir / PDF</button></div>
+</dialog>
+<canvas tabindex=0 aria-label="Maqueta tridimensional de la vivienda"></canvas><svg id="overlay" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;fill:none" aria-label="Cotas del modelo"></svg><div id=tags></div>
+<header><button id="mirror" aria-pressed="false">Invertir vivienda</button><div id="postPanel" hidden style="margin-top:8px"><label for="rise">Saliente sobre el cajón (cm)</label><br><input id="rise" type="number" min="0" max="200" step="any" value="15" style="width:68px;font:inherit;padding:5px"> <output id="estimate">Estimación inicial</output><small>Ambos postes · Solo referencia geométrica</small></div><div id="dimUI" hidden style="margin-top:8px"><select id="zone" aria-label="Zona de cotas" style="font:inherit;color:inherit;padding:5px;border:1px solid #9dbaba;border-radius:6px"><option value="">Según la vista</option><option value="shed">Caseta</option><option value="frame">Estructura</option><option value="terrace">Porche solar del solárium</option><option value="entry">Porche de entrada</option><option value="access">Acceso y porche</option><option value="house">Fachada</option><option value="gate">Portón</option><option value="posts">Postes</option><option value="garden">Jardín</option><option value="roof">Solárium</option></select><small><b style="color:#00635d">Real o derivada</b> · <b style="color:#914411">≈ Estimada</b></small></div><div id="shedUI" hidden style="margin-top:8px;line-height:1.75"><label><input id="shedOn" type="checkbox" checked> Caseta de obra</label><br><label for="shedType">Modelo</label><select id="shedType" style="display:block;width:100%;max-width:215px;padding:7px;border:1px solid #9dbaba;border-radius:8px;color:inherit;background:white;font:inherit"><option value="front">2,25 m · Puerta frontal</option><option value="side">1,85 m · Puerta lateral</option></select><label><input id="doorOpen" type="checkbox"> Abrir puerta</label><br><label><input id="cut" type="checkbox"> Ver interior en sección</label><br><label><input id="equipment" type="checkbox" checked> Equipos y estantes</label><small id="shedSize"></small><small>Distribución orientativa</small></div></header>
+<aside><button aria-label="Acercar" onclick="zoom(.83)">+</button><button aria-label="Alejar" onclick="zoom(1.2)">−</button><button aria-label="Restablecer vista" onclick="view(idx)">↺</button></aside>
+<section id="editor">
+<div style="display:flex;align-items:center;justify-content:space-between"><b>Porche solar</b><button id="closeEdit" aria-label="Cerrar editor">✕</button></div>
+<details id="terraceOptions"><summary>Porche solar del solárium</summary>
+<div class="layers"><label><input id="terraceOn" type="checkbox">Porche en L</label><label><input id="terracePosts" type="checkbox" checked>Pilares</label><label><input id="terraceCover" type="checkbox" checked>Placas</label></div>
+<label id="layoutRow" hidden>Distribución<select id="roofLayout"></select></label>
+<label>Potencia por placa<select id="terraceMaterial"><option value="550">550 W</option><option value="605">605 W</option></select></label>
+<details><summary>Chimenea del casetón</summary>
+<small>Posición según el plano marcado. Referencia desde la esquina de las tumbonas junto al paso lateral. Distancias hasta la cara exterior del conducto.</small>
+<label>Desde las tumbonas (cm)<input id="chimBack" type="number" min="0" max="395" value="50"></label>
+<label>Desde el paso (cm)<input id="chimSide" type="number" min="0" max="275" value="0"></label>
+<small>Huella estimada de 60 × 60 cm. El cálculo de interferencias incluye 10 cm de margen. Distancias de instalación pendientes de verificar.</small></details>
+
+<small id="roofPower" aria-live="polite"></small>
+<small>Cinco pilares en terraza y apoyo en el casetón. Esquema pendiente de validar cargas, viento, anclajes e impermeabilización.</small>
+
+
+
+</details><details id="entryOptions"><summary>Porche de entrada</summary>
+<div class="layers"><label><input type="checkbox" id="entryOn">Porche</label><label><input type="checkbox" id="entryPosts" checked>Pilares</label><label><input type="checkbox" id="entryCover" checked>Cubierta</label></div>
+<label>Acabado<select id="entryMaterial"><option value="light">Translúcido</option><option value="solid">Opaco</option></select></label>
+<small>2,27 × 1,92 m · Dos apoyos laterales y fijaciones a fachada orientativos. Sin placas solares.</small>
+</details>
+<button id="quickBill">Despiece y uniones</button><div class="layers"><label><input id="solarOn" type="checkbox" checked>Placas</label><label><input id="railsOn" type="checkbox" checked>Guías</label><label><input id="frameOn" type="checkbox" checked>Tubos</label><label><input id="postsOn" type="checkbox" checked>Pilares</label></div>
+<label><input id="clipsOn" type="checkbox" checked> Mostrar grapas</label>
+<label for="frontGap">Margen al travesaño <output id="frontVal"></output></label>
+<input id="frontGap" type="range" min="4" max="65" value="6" style="width:100%">
+<label for="lateral">Posición lateral <output id="sideValue"></output></label>
+<input id="lateral" type="range" min="0" max="1000" step="1" value="500">
+<div style="display:flex;align-items:center;justify-content:space-between"><span id="lateralText"></span><button id="centerPV">Centrar</button></div>
+<div id="spaceInfo" style="color:#165852;font-weight:600"></div>
+<label>Panel <select id="watts"><option value="550">550 W</option><option value="605">605 W</option></select></label><label>Distribución <select id="orientation"><option value="V">Vertical</option><option value="H">Horizontal</option><option value="M">Mixta</option></select></label>
+<div id="pvInfo" aria-live="polite"></div><small>Fachada · Pulsa cada placa para quitarla o reponerla</small><div id="pvGrid"></div><div style="display:flex;justify-content:space-between;align-items:center"><small>Portón</small><button id="pvAll" style="padding:4px">Reponer todas</button></div>
+<small id="refPV"></small>
+<div class="opts"><button id="full">Todo el ancho</button><button id="narrow">Portón</button><button id="plus">Portón + 2</button></div>
+<details><summary>Dimensiones de la estructura</summary><div id="fields"></div></details>
+<div id="stats" aria-live="polite"></div>
+<small><b style="color:#a8490c">Naranja</b> · Apoyos propuestos</small>
+<small>Distribución geométrica. Guías, grapas y perfiles ilustrativos. La franja sin placas incluye los tubos. Murete de contadores estimado. Su capacidad como apoyo y la de los demás elementos están sin verificar.</small>
+<div class="opts"><button id="resetFrame">Restablecer</button></div>
+</section>
+<div id="mobile"><select aria-label="Vistas" id="views"></select><button id="tools">Editar</button><button id="measure">Cotas</button><button id="flip" aria-pressed="false">Invertir</button><button id="adjust" aria-label="Ajustes" style="font-size:19px">⚙</button></div><nav id=bar><label for="desktopViews">Vistas</label><select id="desktopViews"></select><button id="editDesktop">Editar</button><button id="toggleDims" title="Cotas (C)">Cotas</button><button id="billOpen">Despiece</button></nav><footer>Doble clic para centrar · Arrastra para girar · Rueda para acercar · Mayús + arrastre para mover</footer>
+<script>
+const cv=document.querySelector('canvas'),g=cv.getContext('webgl',{antialias:true}),V=[],D=[],C=[]
+if(!g)document.querySelector('header').innerHTML='Activa WebGL en el navegador para ver la maqueta.'
+function shader(type,src){let s=g.createShader(type);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s));return s}
+let prog=g.createProgram()
+g.attachShader(prog,shader(g.VERTEX_SHADER,`attribute vec3 p,n,c;uniform vec3 eye,r,u,f;uniform vec2 scale;uniform float ort;varying vec3 P,N,B;
+void main(){P=p;N=n;B=c;vec3 d=p-eye;float z=dot(d,f);gl_Position=vec4(vec2(dot(d,r),dot(d,u))*scale,mix(1.0008*z-.08003,z*.02-1.,ort),mix(z,1.,ort));}`))
+g.attachShader(prog,shader(g.FRAGMENT_SHADER,`precision highp float;varying vec3 P,N,B;
+uniform sampler2D solarGlass;
+const vec3 L=vec3(.52,1.,.68);
+float hit(vec3 a,vec3 b){vec3 t=(a-P)/L,h=(b-P)/L;return step(max(.003,max(t.x,max(t.y,t.z))),min(h.x,min(h.y,h.z)));}
+float noise(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+void main(){
+if(B.r<-.5){
+ gl_FragColor=texture2D(solarGlass,B.gb);
+ return;
+}
+if(B.r>1.5){gl_FragColor=vec4(.04,.44,.44,1.);return;}
+float sh=max(max(hit(vec3(0,0,-8.8),vec3(5.9,5.97,0)),hit(vec3(2.37,2.85,-5.),vec3(5.9,5.97,2))),max(hit(vec3(0,5.98,-6.71),vec3(3.43,8.5,-2.08)),hit(vec3(8.76,0,-16.75),vec3(8.87,1.8,7.5))));
+sh=max(sh,hit(vec3(0,0,7.44),vec3(8.8,2.1,7.53)));
+if(P.y>5.97){
+sh=max(sh,hit(vec3(2.37,5.98,1.70),vec3(5.9,7.38,2.)));
+sh=max(sh,hit(vec3(5.615,5.98,-8.49),vec3(5.9,7.38,2.)));
+sh=max(sh,hit(vec3(0,5.98,-.297),vec3(3.,7.38,0.)));
+}
+vec3 col=B*(.72+.35*max(dot(normalize(L),N),0.)*(1.-sh))*(.87+.13*N.y+.09*N.z);
+vec2 q=P.xz+P.yy;
+float grain=noise(floor(q*130.))-.5;
+col+=grain*.028;
+if(N.y>.9 && abs(P.y)<.01){
+float dist=length(max(vec2(P.x-5.9,P.z),0.));col*=1.-.24*exp(-dist*2.);
+col+=grain*(B.g>B.r+.03?.14:.05)+.025*sin(q.x*4.+sin(q.y*5.))*sin(q.y*7.);
+}
+if(B.b>B.r+.2)col+=.038*sin(45.*q.y+sin(q.x*9.));
+gl_FragColor=vec4(col,1.);}`))
+g.linkProgram(prog);g.useProgram(prog);g.enable(g.DEPTH_TEST)
+// One mipmapped surface for the frame, glass and cell separators.
+{
+ const W=512,H=1024,tex=new Uint8Array(W*H*4)
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const k=4*(j*W+i),x=i+.5,y=j+.5
+  const rim=Math.min(x,W-x,y,H-y)<6
+  const edge=Math.min(500/12-Math.abs((x-6)%(500/6)-500/12),1012/48-Math.abs((y-6)%(1012/24)-1012/48))
+  const brightness=Math.abs(y-512)<2?42:Math.max(0,1.15-edge)*32
+  tex[k]=rim?150:17+brightness;tex[k+1]=rim?164:39+brightness;tex[k+2]=rim?177:62+brightness;tex[k+3]=255
+ }
+ const target=g.TEXTURE_2D
+ g.bindTexture(target,g.createTexture())
+ g.texImage2D(target,0,g.RGBA,W,H,0,g.RGBA,g.UNSIGNED_BYTE,tex)
+ g.texParameteri(target,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE)
+ g.texParameteri(target,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)
+ g.texParameteri(target,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR)
+ g.texParameteri(target,g.TEXTURE_MAG_FILTER,g.LINEAR)
+ g.generateMipmap(target)
+}
+let dst=V
+function face(a,b,c,d,n,h){let rgb=[16,8,0].map(k=>((h>>k)&255)/255);if(h==-1)rgb=[2,0,0];for(let p of [a,b,c,a,c,d])dst.push(...p,...n,...rgb)}
+function box(x,y,z,w,h,d,m){let X=x+w,Y=y+h,Z=z+d,a=[x,y,z],b=[X,y,z],c=[X,y,Z],e=[x,y,Z],A=[x,Y,z],B=[X,Y,z],H=[X,Y,Z],E=[x,Y,Z];face(a,b,B,A,[0,0,-1],m);face(e,c,H,E,[0,0,1],m);face(a,e,E,A,[-1,0,0],m);face(b,c,H,B,[1,0,0],m);face(A,B,H,E,[0,1,0],m);face(a,b,c,e,[0,-1,0],m)}
+const grey=0x868988,white=0xfffcf4,black=0x27323c,glass=0x304858,steel=0x46525b,grass=0x82a660,stone=0xc4bfba
+// Hueco del vaso en terreno y césped
+for(const [x,z,b,d] of [[0,-16.75,8.8,.75],[0,-16,2.90,2.46],[8.06,-16,.74,2.46],[0,-13.54,8.8,13.54]]){
+ box(x,-.28,z,b,.27,d,0xaaa79f);box(x,-.01,z,b,.01,d,grass)
+}
+box(0,-.28,0,8.8,.27,7.5,0xaaa79f)
+
+box(0,-.01,0,8.8,.01,7.5,stone)
+box(0,.002,-12.2,5.9,.05,3.5,0xdacdb9)
+for(let i=0;i<10;i++)box(.59*i,.053,-12.2,.009,.002,3.5,grey)
+for(const z of [-16.08,-13.62])box(2.82,-1.36,z,5.32,1.45,.16,white)
+for(const x of [2.82,7.98])box(x,-1.36,-15.92,.16,1.45,2.3,white)
+// Playa de 1,20 m y dos peldaños sumergidos
+// Solo superficies vistas. El terreno termina a mitad de cada muro del vaso.
+{
+ const back=-15.92,front=-13.62
+ let prev=-.19
+ for(const [x,end,y,color] of [[2.98,4.18,-.19,0xb6ebf7],[4.18,4.48,-.56,0x66c7e9],[4.48,4.78,-.93,0x31aadc],[4.78,7.98,-1.30,0x007ab6]]){
+  face([x,y,back],[end,y,back],[end,y,front],[x,y,front],[0,1,0],color)
+  if(prev>y)face([x,prev,back],[x,y,back],[x,y,front],[x,prev,front],[1,0,0],color)
+  prev=y
+ }
+}
+const roof=5.98, X=p=>(p-40)*5.9/512,Z=p=>(p-951)*2/175
+function slab(l,t,r,b,y,h,m){box(X(l),y,Z(t),X(r)-X(l),h,Z(b)-Z(t),m)}
+slab(40,94,317,951,0,2.85,grey)
+slab(317,183,552,951,0,2.85,grey)
+const upper=roof-2.89
+box(0,2.85,Z(94),X(246),upper,-Z(94),grey)
+box(X(246),2.85,Z(94),X(317)-X(246),upper,-5-Z(94),grey)
+box(X(317),2.85,Z(183),5.9-X(317),upper,-5-Z(183),grey)
+box(X(246),2.85,-5,5.9-X(246),upper,7,white)
+for(let rect of [[40,94,317,183],[40,183,552,951],[246,951,552,1126]])slab(...rect,roof-.04,.04,0xdacbb6)
+function wall(l,t,r,b,m){
+ slab(l,t,r,b,roof,1.36,m)
+ slab(l,t,r,b,roof+1.36,.04,0x73787b)
+}
+wall(40,94,52,364,grey);wall(40,769,52,951,grey)
+wall(52,94,317,120,grey);wall(291,120,317,183,grey)
+wall(291,183,552,208,grey);wall(527,208,552,514,grey)
+wall(527,514,552,1100,white);wall(246,1100,552,1126,white)
+wall(246,951,271,1100,white);wall(40,925,246,951,grey);wall(246,925,271,951,white)
+slab(40,364,338,769,roof,2.52,white)
+slab(39,363,339,770,roof+2.52,.05,grey)
+slab(50,375,328,759,roof+2.57,.013,0xb7bbb9)
+for(let t=126;t<1100;t+=13){
+ let l=t<364?52:t<769?338:t<925?52:271
+ slab(l,t,t<208?291:527,t+.65,roof,.002,0xb6a892)
+}
+for(let l=80;l<527;l+=52){
+ let t=l<291?120:208,b=l<271?925:1100
+ slab(l,t,l+.55,b,roof,.001,0xb6a892)
+}
+function win(x,y,z,w,h,s=1,split=true,rail=false){
+let b=(a,t,r,l,k,d,m)=>s==2?box(x+r,y+t,z+a,d,k,l,m):box(x+a,y+t,z+(s==1?r:-r-d),l,k,d,m)
+b(0,0,0,w,h,.03,0x151d22);b(.08,.08,.031,w-.16,h-.16,.015,glass)
+for(let a of split?[.055,w/2-.025,w-.105]:[.055,w-.105])b(a,.045,.05,.05,h-.09,.035,black)
+for(let t of [.045,h-.095,...rail?[.45]:[]])b(.05,t,.05,w-.1,.05,.04,black)
+b(-.035,-.03,0,w+.07,.04,.14,black)
+}
+win(3.25,3.95,2,1.55,1.63,1,true,true);win(.7,3.2,0,.53,1.99,1,false);win(4.22,1.08,0,1.17,1.17);win(2.4,1.09,0,.61,1.15,1,false)
+box(.4,0,0,1.42,2.28,.05,black);box(.97,.04,.051,.77,2.16,.025,0x38414a);box(.48,.04,.051,.42,2.16,.025,0xcacfc9);box(1.045,.85,.08,.025,.5,.055,stone);box(.72,2.45,.01,.34,.09,.1,black);box(.26,0,.01,1.72,.07,.53,0xe3ded3)
+win(5.9,4,-4.2,.8,1.22,2,false);win(5.9,.08,-4.5,.78,2.15,2,false)
+for(let [x,z] of [[.55,-9.75],[3.4,-8.8]]){win(x,.08,z,1.85,2.24,-1);win(x+.17,3.94,z,1.5,1.48,-1)}
+win(X(338),roof+.035,Z(398),X(142),2.12,2,false)
+box(X(338)+.09,roof+.98,Z(486),.06,.035,.16,stone)
+function furniture(x,z,w,h,d,y,m){box(X(x),roof+y,Z(z),X(w+40),h,Z(951+d),m)}
+furniture(86,132,154,.25,64,.1,steel)
+for(let l of [92,163]){
+ furniture(l,143,69,.13,52,.35,0xf6f0df)
+ furniture(l,132,69,.44,12,.35,0xacc4bf)
+}
+furniture(117,219,85,.31,43,0,0xb9a58e)
+furniture(115,217,89,.05,47,.31,white)
+for(let [x,z,angle] of [[354,950,-.46],[462,904,-.28]]){
+ let start=dst.length
+ box(-.4,.15,-1,.8,.13,2,0xa88d74)
+ box(-.38,.28,-.48,.76,.105,1.46,white)
+ box(-.38,.28,-.99,.76,.22,.49,0xeee7d7)
+ for(let i=start;i<dst.length;i+=9){
+  for(let k of [i,i+3]){
+   let a=dst[k],b=dst[k+2]
+   dst[k]=a*Math.cos(angle)+b*Math.sin(angle)+(k==i?X(x):0)
+   dst[k+2]=b*Math.cos(angle)-a*Math.sin(angle)+(k==i?Z(z):0)
+  }
+  dst[i+1]+=roof
+ }
+}
+furniture(383,871,28,.39,28,0,steel)
+function fence(x,start,end,count){
+ const length=end-start
+ box(x,0,start,.06,.26,length,stone)
+ box(x,.26,start,.05,1.52,length,0x596165)
+ box(x,1.78,start,.06,.05,length,black)
+ for(let i=0;i<=count;i++)box(x-.015,0,start+i*(length-.07)/count,.09,1.86,.07,black)
+}
+fence(0,-16.75,Z(94),4)
+const meterBack=7.28
+fence(0,0,meterBack,4)
+fence(8.74,-16.75,7.5,12)
+box(0,0,-16.75,8.8,1.8,.07,steel)
+const meterStart=V.length;box(0,0,meterBack,1.29,2,.24,white);box(1.29,0,7.44,1.05,2,.08,black)
+box(1.39,.09,7.417,.85,1.82,.02,0x394550);box(1.66,.86,7.3,.34,.34,.11,black)
+box(7.41,0,7.44,1.39,1.98,.08,0x687073)
+box(2.34,0,7.45,5.07,2.18,.06,black)
+for(let j=0;j<28;j++)box(2.34,.077*j,7.421,5.07,.062,.105,0x414c56)
+box(1.235,0,7.365,.11,2.01,.16,black)
+const postStart=V.length, panel=document.getElementById('postPanel'),rise=document.getElementById('rise')
+function posts(cm){
+ for(let x of [2.34,7.41]){
+ box(x-.055,0,7.365,.11,2.475+cm/100,.16,0x263645)
+ box(x-.055,2.475+cm/100,7.365,.11,.005,.16,0x778490)
+ }
+}
+posts(15)
+const postEnd=V.length
+rise.oninput=()=>{
+ if(!rise.value||!rise.validity.valid)return
+ dst=[];posts(Number(rise.value))
+ V.splice(postStart,postEnd-postStart,...dst)
+ g.bufferSubData(g.ARRAY_BUFFER,postStart*4,new Float32Array(dst))
+ dst=D
+ document.getElementById('estimate').textContent='Ajuste manual'
+ buildFrame()
+}
+box(2.22,2.13,7.045,5.31,.35,.32,0x34414b)
+for(let z of [1.96,5.1])box(.06,.003,z,8.68,.005,.012,grey)
+for(let x of [2.91,5.88])box(x,.003,0,.011,.005,7.44,grey)
+for(let i=0;i<2;i++){let x=i?8.57:.13,z=i?1.98:1.93
+box(x,.009,z,i?.1:8.55,.007,i?5.46:.1,black)
+for(let t=0;t<(i?5.46:8.55);t+=.036)box(x+(i?0:t),.017,z+(i?t:0),i?.1:.01,.002,i?.01:.1,grey)}
+for(let [x,z] of [[6.2,2.55],[7.38,3.17]])for(let j=0;j<40;j++){let p=k=>[x+.265*Math.cos(k*.15708),.016,z+.265*Math.sin(k*.15708)];face([x,.016,z],p(j),p(j+1),[x,.016,z],[0,1,0],0x655849)}
+dst=D
+const dimUI=document.getElementById('dimUI'),overlay=document.getElementById('overlay'),zone=document.getElementById('zone')
+zone.onchange=()=>draw()
+function drawDims(){
+ let markup='',used=[],mode=zone.value||['access','house','house','gate','garden','access','roof','roof','posts','access','frame','shed','entry','frame','terrace'][idx]
+ let limit=(bar.getBoundingClientRect().top||H)-18
+ let rects=[document.querySelector('header'),document.querySelector('aside')].map(e=>e.getBoundingClientRect())
+ if(!editor.hidden)rects.push(editor.getBoundingClientRect())
+ function project(p){
+ let d=add(p,eye,-1),z=plan?1:dot(d,f)
+ if(z<.045)return null
+ return [W/2+dot(d,r)*S/z,H/2-dot(d,u)*S/z]
+ }
+ function dim(a,b,approx=false,title=''){
+ let p=project(a),q=project(b)
+ if(!p||!q)return
+ let [x,y]=p,[X,Y]=q,l=Math.hypot(X-x,Y-y)
+ if(l<10)return
+ let dx=(X-x)/l,dy=(Y-y)/l
+ let m=Math.hypot(...add(a,b,-1)),label=(approx?'≈ ':'')+(m<.99?Number((m*100).toFixed(1))+' cm':m.toFixed(2)+' m').replace('.',',')
+ if(title==="Chimenea")label="Chimenea "+label
+ let w=label.length*7.7+16,c=approx?'#914411':'#00635d',pos
+ for(let t of [.5,.36,.64,.22,.78,.1,.9]){
+ for(let h of [0,20,-20,42,-42,70,-70]){
+ let i=x+t*(X-x)-dy*h,j=y+t*(Y-y)+dx*h
+ if(i<w/2+4||i>W-w/2-4||j<16||j>limit||rects.some(o=>i+w/2>o.left&&i-w/2<o.right&&j+14>o.top&&j-14<o.bottom)||used.some(([u,v,k])=>Math.abs(u-i)<(w+k)/2+5&&Math.abs(v-j)<30))continue
+ pos=[i,j,w];break
+ }if(pos)break}
+ if(!pos)return
+ let [i,j]=pos;used.push(pos)
+ let path='M'+x+' '+y+' L'+X+' '+Y
+ for(let [a,b] of [p,q])path+=' M'+(a-7*dy)+' '+(b+7*dx)+' l'+14*dy+' '+(-14*dx)
+ let tx=(i-x)*dx+(j-y)*dy
+ path+=' M'+(x+tx*dx)+' '+(y+tx*dy)+' L'+i+' '+j
+ markup='<path d="'+path+'" stroke="white" stroke-width="4" opacity=".85"/><path d="'+path+'" stroke="'+c+'" stroke-width="2"/>'+markup+'<g transform="translate('+i+' '+j+')"><title>'+title+' '+label+'</title><rect x="'+(-w/2)+'" y="-12" width="'+w+'" height="24" rx="6" fill="'+c+'" stroke="white"/><text y="4.5" text-anchor="middle" fill="white" style="font:600 13px system-ui">'+label+'</text></g>'
+ }
+ const width=()=>dim([0,.12,6.35],[8.8,.12,6.35],false,'Ancho')
+ const flight=()=>dim([5.9,2.85,0],[5.9,2.85,2],false,'Vuelo')
+ const clear=()=>dim([5.9,0,1.98],[5.9,2.85,1.98],true,'Altura libre')
+ const gate=()=>dim([2.34,2.48,7.36],[7.41,2.48,7.36],true,'Entre ejes')
+ const post=x=>dim([x,2.48,7.365],[x,Math.max(...V.slice(postStart,postEnd).filter((_,i)=>i%9===1)),7.365],true,'Saliente')
+ if(mode==='access'){
+ width();dim([7.98,0,0],[7.98,0,7.5],false,'Fondo total');dim([4.5,.1,2],[4.5,.1,7.5],false,'Fondo libre');flight()
+ if(!plan)clear()
+ }
+ if(mode==='house'){flight();clear();dim([0,.15,0],[5.9,.15,0],true,'Fachada');dim([X(246),3,2],[5.9,3,2],true,'Ancho del vuelo')}
+ if(mode==='gate'||mode==='posts'){
+ if(mode==='posts')post(2.34)
+ gate();dim([2.34,0,7.36],[2.34,2.48,7.36],true,'Hasta el cajón')
+ if(mode==='gate')post(2.34)
+ post(7.41);dim([0,.1,7.35],[8.8,.1,7.35],false,'Ancho total')
+ }
+ if(mode==='garden'){dim([2.98,.12,-15.92],[7.98,.12,-15.92],true,'Piscina');dim([7.98,.12,-15.92],[7.98,.12,-13.62],true,'Piscina');dim([2.98,.12,-13.62],[4.18,.12,-13.62],true,'Playa');dim([4,.12,-16.68],[4,.12,-16.08],true,'Retranqueo trasero');dim([8.14,.12,-14.5],[8.74,.12,-14.5],true,'Retranqueo lateral');dim([.4,.15,-16.75],[.4,.15,Z(94)],true,'Fondo del jardín');dim([5.9,.12,-7],[8.8,.12,-7],true,'Paso lateral')}
+ if((mode==='roof'||mode==='terrace')&&frame.chim){
+ const {x,z,y}=frame.chim
+ dim([x,y+.83,z],[x+.6,y+.83,z],true,'Chimenea')
+ dim([x,y+.83,z],[x,y+.83,z+.6],true,'Chimenea')
+ }
+ if(mode==='roof'){dim([5.9,roof,2],[5.9,roof+1.4,2],false,'Peto');dim([0,roof+2.57,Z(769)],[X(338),roof+2.57,Z(769)],true,'Casetón');dim([X(338),roof+2.57,Z(364)],[X(338),roof+2.57,Z(769)],true,'Casetón');dim([X(338),roof,-4],[X(527),roof,-4],true,'Paso lateral');dim([X(246),roof+1.4,2],[5.9,roof+1.4,2],true,'Frente')}
+ if(mode==='frame'&&by('frameOn').checked){
+ let {a,b,p,z,h,w,y,pitch}=frame
+ if(frame.light)dim([4.1,y+h+.09,2],[4.1,y+h+.09,2+frame.light],true,'Franja sin placas')
+ if(by('postsOn').checked&&frame.onWall)dim([frame.left,frame.m,7.42],[frame.left,p,7.42],true,'Pilar sobre contadores')
+ if(by('postsOn').checked&&!frame.reuseR)dim([frame.right,0,7.388],[frame.right,p,7.388],true,'Pilar lateral')
+ dim([a,p+h,z],[b,p+h,z],true,'Ancho')
+ dim([b,y+h,2],[b,p+h,z+w/2],true,'Longitud inclinada exterior')
+ dim([X(246),y+h,2],[5.9,y+h,2],true,'Fachada disponible')
+ dim([a+w/2,y+h,2+w],[a+w/2+pitch,y+h,2+w],true,'Separación')
+ dim([2.34,0,z],[2.34,p,z],true,'Poste')
+ dim([5.9,0,2],[5.9,y,2],true,'Base en fachada')
+ }
+ if((mode==='terrace'||mode==='roof')&&frame.terrace.enabled){
+ const {x,end,d,H,F,t,left,wing}=frame.terrace
+ dim([left,roof+H,t],[end,roof+H,t],true,'Ancho total')
+ dim([left,roof+H,t],[left,roof+H,t+wing],true,'Lateral')
+ dim([x,roof+F,t+d],[end,roof+F,t+d],true,'Ancho de porche')
+ dim([end,roof+H,t],[end,roof+H,t+d],true,'Fondo de porche')
+ dim([end,roof,t+d],[end,roof+F,t+d],true,'Altura libre')
+ }
+ if(mode==='entry'&&frame.entry.enabled){
+ let {x,end,d,H,F}=frame.entry
+ dim([x,F,d],[end,F,d],true,'Frente')
+ dim([end,H,0],[end,H,d],true,'Fondo')
+ dim([end,0,d],[end,F,d],true,'Altura frontal')
+ }
+ if(mode==='shed'&&by('shedOn').checked){
+ const front=meterBack-shedDepth()
+ dim([.1,.07,front-.03],[1.26,.07,front-.03],true,'Ancho')
+ dim([1.3,.09,front],[1.3,.09,meterBack],true,'Fondo')
+ dim([1.26,0,front],[1.26,2.349,front],true,'Altura')
+
+ }
+ overlay.innerHTML=markup
+}
+let data=V.concat(D)
+g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array(data),g.STATIC_DRAW)
+;['p','n','c'].forEach((a,i)=>{let l=g.getAttribLocation(prog,a);g.enableVertexAttribArray(l);g.vertexAttribPointer(l,3,g.FLOAT,false,36,i*12)})
+let idx=0,T,A,E,R,plan,show=false,eye,r,u,f,S,W,H
+const by=id=>document.getElementById(id),editor=by('editor'),baseCount=V.length
+let cfg={left:0,right:0,height:315,meter:200,count:8,width:80,depth:140},initial={...cfg},frame
+const fmt=n=>n.toFixed(2).replace('.',',')
+const fields=[['left','Retirar por la entrada',0,230,1,'cm'],['right','Retirar por el lateral',0,135,1,'cm'],['height','Base en fachada',285,370,1,'cm'],['meter','Altura del murete',100,245,1,'cm'],['count','Tubos longitudinales',2,20,1,''],['width','Ancho del tubo',40,160,5,'mm'],['depth','Canto del tubo',60,300,5,'mm']]
+by('fields').innerHTML=fields.map(([id,label,min,max,step,unit])=>'<label>'+label+' <span><input type="number" id="f_'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+cfg[id]+'"> '+unit+'</span></label>').join('')
+function solar(a,b,y,h,w,L,c,s){
+ frame.rails=[]
+ function rail(x,y,z,w,h,d,m){frame.rails.push(Math.round(1000*Math.max(w,d)));box(x,y,z,w,h,d,m)}
+ const watts=Number(by('watts').value)||550,long=watts===605?2.333:2.278
+ const landscape=['H','M'].includes(by('orientation').value),dx=landscape?long:1.134,dz=landscape?1.134:long
+ by('refPV').textContent='JA Solar '+(watts===605?'JAM72D40-605/LB':'JAM72S30')+' · '+Math.round(long*1000)+' × 1134 mm · Junta de 20 mm'
+ const gap=.02,span=L/c,nx=Math.floor((b-a+gap)/(dx+gap)),nz=Math.floor((span+gap)/(dz+gap))
+ const mix=by('orientation').value==='M'&&b-a-nx*(dx+gap)>1.254&&nz===4
+ const arrayLen=nz*dz+(nz-1)*gap,free=span-Math.max(arrayLen,mix?2*long+gap:0),base=landscape?.08:.04
+ const slider=by('frontGap'),margin=Math.min(free-.04,Math.max(.04,(Number(slider.value)||6)/100))
+ slider.max=Math.floor((free-.04)*100)
+ const slack=b-a-nx*dx-(nx-1)*gap-(mix?1.194:0)
+ const travel=Math.max(0,slack-.1),pos=lateralPos??(sideMode?1:.5)
+ const offsetX=slack/2+(pos-.5)*travel
+ const ox=a+offsetX,oz=span-arrayLen-margin
+ const display=inverted?1-pos:pos,leftGap=inverted?slack-offsetX:offsetX
+ const cm=v=>Number((v*100).toFixed(1)).toLocaleString('es-ES')+' cm'
+ by('lateral').value=Math.round(display*1000);by('lateral').disabled=travel<.0001
+ by('sideValue').textContent=travel<.0001||Math.abs(display-.5)<.001?'Centrado':cm(Math.abs(display-.5)*travel)+(display<.5?' ←':' →')
+ by('lateralText').textContent='Izq. '+cm(leftGap)+' · Der. '+cm(slack-leftGap)
+ by('lateral').setAttribute('aria-valuetext',by('lateralText').textContent)
+ frame.side=[offsetX,slack-offsetX]
+ const key=[landscape,mix,nx,nz].join('-'),hidden=layouts[key]||(layouts[key]=new Set()),enabled=by('solarOn').checked
+ let start=V.length,grid='',num=0,clips=0,first=nz,last=-1
+ const rails=by('railsOn').checked,offset=.54,metal=0xa7b5c2
+ if(rails&&landscape){
+ if(mix){
+ for(let j=0;j<2;j++)for(let d of [offset,long-offset])rail(a,0,span-margin-2*long-gap+j*(long+gap)+d-.021,b-a,.04,.042,metal)
+ }else for(let j=0;j<=nz;j++){
+ let t=oz+.16+(arrayLen-.32)*j/nz
+ rail(a,0,t-.021,b-a,.04,.042,metal)
+ }
+ for(let i=0;i<nx;i++)for(let d of [offset,dx-offset])
+ rail(ox+i*(dx+gap)+d-.021,.04,oz-.038,.042,.04,arrayLen+.076,0x738fa6)
+ }
+ function clip(x,t){
+ clips++
+ if(!by('clipsOn').checked)return
+ box(x-.008,base,t-.008,.016,.03,.016,0x47535c)
+ box(x-.021,base+.03,t-.021,.042,.008,.042,0xe5b15e)
+ box(x-.006,base+.038,t-.006,.012,.005,.012,0x3e4955)
+ }
+ for(let row=0;row<nz;row++){
+ let t=oz+row*(dz+gap)
+ if(rails&&!landscape)for(let d of [offset,dz-offset])rail(a,0,t+d-.021,b-a,.04,.042,metal)
+ for(let col=0;col<nx;col++){
+ let x=ox+col*(dx+gap),i=row*nx+col,active=!hidden.has(i)
+ grid+='<button type="button" aria-label="Placa '+(i+1)+'" aria-pressed="'+active+'" data-panel="'+i+'">'+(i+1)+'</button>'
+ if(!active||!enabled)continue
+ num++
+ first=Math.min(first,row);last=Math.max(last,row)
+ if(landscape){
+ for(let d of [offset,dx-offset]){
+ if(row===0||hidden.has(i-nx))clip(x+d,t-gap/2)
+ clip(x+d,t+dz+gap/2)
+ }
+ }else{
+ for(let d of [offset,dz-offset]){
+ if(col===0||hidden.has(i-1))clip(x-gap/2,t+d)
+ clip(x+dx+gap/2,t+d)
+ }
+ }
+ box(x,base,t,dx,.03,dz,0x9caab5)
+ // The fifth face of the solid is its top. Encode its UVs in the color slots.
+ for(let j=V.length-108;j<V.length-54;j+=9){
+  let U=(V[j]-x)/dx,Q=(V[j+2]-t)/dz
+  V[j+6]=-1;V[j+7]=landscape?Q:U;V[j+8]=landscape?U:Q
+ }
+ }}
+ let firstEdge=first<nz?oz+first*(dz+gap):Infinity
+ if(mix){
+ const sx=ox+nx*(dx+gap)+.04
+ for(let row=0;row<2;row++){
+ const i=nx*nz+row,t=span-margin-2*long-gap+row*(long+gap),active=!hidden.has(i)
+ grid+='<button type="button" style="grid-column:'+(nx+1)+';grid-row:'+(1+row*2)+' / span 2" aria-label="Placa '+(i+1)+'" aria-pressed="'+active+'" data-panel="'+i+'">'+(i+1)+'</button>'
+ for(let d of [offset,long-offset]){
+ if(rails)rail(sx-.04,.04,t+d-.021,1.214,.04,.042,metal)
+ if(enabled&&active){clip(sx-.01,t+d);clip(sx+1.144,t+d)}
+ }
+ if(!enabled||!active)continue
+ num++;firstEdge=Math.min(firstEdge,t)
+ box(sx,base,t,1.134,.03,long,0x9caab5)
+ for(let j=V.length-108;j<V.length-54;j+=9){V[j+6]=-1;V[j+7]=(V[j]-sx)/1.134;V[j+8]=(V[j+2]-t)/long}
+ }
+ }
+ for(let j=start;j<V.length;j+=9){
+ let v=V[j+1],d=V[j+2],ny=V[j+4],nz=V[j+5]
+ V[j+1]=y+h+v*c-d*s;V[j+2]=2+w+v*s+d*c
+ V[j+4]=ny*c-nz*s;V[j+5]=ny*s+nz*c
+ }
+ const light=w+firstEdge*c+base*s
+ frame.light=num?light:0;frame.clips=clips;frame.modules=num
+ by('frontVal').textContent=Math.round(margin*100)+' cm'
+ by('spaceInfo').textContent=num?'Franja sin placas junto a fachada ≈ '+fmt(light)+' m':'Placas ocultas'
+ let board=by('pvGrid'),focus=document.activeElement?.dataset?.panel
+ board.style.gridTemplateColumns='repeat('+(nx+Number(mix))+',1fr)';board.innerHTML=grid
+ board.onclick=e=>{let i=e.target.dataset.panel;if(i===undefined)return;let id=Number(i);if(hidden.has(id))hidden.delete(id);else hidden.add(id);by('solarOn').checked=true;buildFrame()}
+ if(focus!==undefined)board.children[Number(focus)]?.focus({preventScroll:true})
+ by('pvAll').onclick=()=>{hidden.clear();by('solarOn').checked=true;buildFrame()}
+ by('pvInfo').innerHTML='<b>'+num+' placas · '+(num*watts/1000).toFixed(watts===605&&num%2?3:2).replace('.',',')+' kWp</b><br>'+(mix?(nx*nz)+' horizontales + 2 verticales':nx+' columnas × '+nz+' filas'+(by('orientation').value==='M'?' · Sin espacio lateral extra':''))+' · '+fmt(num*dx*dz)+' m² de panel'+(num?'<br>'+clips+' grapas · '+(landscape?'Guías cruzadas':'Guías transversales'):'')
+}
+let lateralPos=null
+by('lateral').oninput=e=>{let pos=Number(e.target.value)/1000;lateralPos=inverted?1-pos:pos;buildFrame()}
+by('centerPV').onclick=()=>{lateralPos=.5;buildFrame()}
+const layouts={}
+by('frontGap').oninput=buildFrame;by('clipsOn').onchange=buildFrame
+for(let k of ['solarOn','railsOn','postsOn','orientation','watts'])by(k).onchange=buildFrame
+function compactShed(){return by('shedType').value==='side'}
+function shedDepth(){return compactShed()?1.85:2.25}
+function shed(){
+ const side=compactShed(),depth=shedDepth(),front=meterBack-depth,cut=by('cut').checked
+ by('shedSize').textContent='1,16 × '+fmt(depth)+' m · '+fmt(.96*(depth-.1))+' m² útiles'
+ if(!by('shedOn').checked)return
+ const b=(x,y,z,w,h,d,m)=>box(x,y,front+z,w,h,d,m)
+ b(.1,0,0,1.16,.065,depth,0xadaba4)
+ b(.1,.065,.1,.1,2.205,depth-.1,white)
+ if(cfg.meter<227)b(.2,cfg.meter/100,depth-.1,.96,2.27-cfg.meter/100,.1,white)
+ if(side){
+ b(.1,.065,0,1.16,2.205,.1,white)
+ b(1.16,.065,.1,.1,cut?.09:2.205,.30,white)
+ b(1.16,.065,1.26,.1,cut?.09:2.205,depth-1.26,white)
+ if(!cut)b(1.16,2.105,.4,.1,.165,.86,white)
+ }else{
+ b(1.16,.065,.1,.1,cut?.09:2.205,depth-.1,white)
+ b(.1,.065,0,.15,2.205,.1,white);b(1.11,.065,0,.15,2.205,.1,white)
+ b(.25,2.105,0,.86,.165,.1,white)
+ }
+ if(!cut){
+ b(.085,2.27,-.015,1.19,.065,depth+.015,steel)
+ b(.11,2.335,.01,1.14,.014,depth-.02,grey)
+ if(side){b(1.26,.066,.1,.009,.1,.30,grey);b(1.26,.066,1.26,.009,.1,depth-1.26,grey)}
+ else b(1.26,.066,.1,.009,.1,depth-.1,grey)
+ for(let [z,y] of (side?[[1.36,.33],[1.36,1.86]]:[[.33,.33],[1.53,1.86]])){
+ b(1.261,y,z,.012,.19,.37,black)
+ for(let k=0;k<6;k++)b(1.273,y+.018+k*.028,z+.012,.014,.013,.346,steel)
+ }
+ }
+ if(!side||!cut){
+ const frameStart=V.length
+ for(let x of [.25,1.075])b(x,.065,-.012,.035,2.04,.1,black)
+ b(.285,2.07,-.012,.79,.035,.1,black)
+ let start=V.length
+ b(.29,.075,0,.78,1.99,.045,0x35414b)
+ b(.95,.96,-.017,.055,.16,.017,black)
+ b(.85,1.055,-.05,.14,.026,.034,0xbec5c8)
+ b(.38,1.66,-.006,.6,.21,.006,black)
+ for(let j=0;j<7;j++)b(.395,1.675+j*.027,-.015,.57,.012,.009,steel)
+ if(by('doorOpen').checked)for(let j=start;j<V.length;j+=9){
+ let x=V[j],n=V[j+3];V[j]=.29+V[j+2]-front;V[j+2]=front-(x-.29);V[j+3]=V[j+5];V[j+5]=-n
+ }
+ if(side)for(let j=frameStart;j<V.length;j+=9){
+ const x=V[j],nx=V[j+3]
+ V[j]=1.26-(V[j+2]-front);V[j+2]=front+.4+x-.25
+ V[j+3]=-V[j+5];V[j+5]=nx
+ }
+ }
+ if(!by('equipment').checked)return
+ const equipmentStart=V.length
+ b(.39,1.19,2.04,.58,.67,.21,0xe4e9e9)
+ b(.42,1.36,2.025,.52,.11,.015,black)
+ b(.62,1.39,2.019,.12,.038,.006,0x55cec4)
+ for(let x of [.51,.81])b(x,.85,2.16,.025,.34,.025,steel)
+ b(.32,.065,1.68,.72,.085,.45,black)
+ for(let j=0;j<4;j++){
+ b(.33,.15+j*.195,1.69,.7,.19,.43,0xf5f4ed)
+ b(.39,.23+j*.195,1.68,.08,.019,.01,0x229a87)
+ }
+ if(side)for(let j=equipmentStart;j<V.length;j+=9)V[j+2]-=.4
+ for(let z of [.29,side?1.12:1.26])b(.208,.066,z,.025,1.9,.025,steel)
+ for(let y of [.24,.76,1.28,1.8])b(.202,y,.26,.29,.032,side?.94:1.06,0xc3a17b)
+ for(let y of [.272,.792])for(let z of [.31,side?.76:.8]){
+ b(.22,y,z,.25,.3,.43,0x738a8f)
+ b(.217,y+.18,z+.14,.005,.065,.15,white)
+ }
+}
+for(let key of ['shedOn','shedType','doorOpen','cut','equipment'])by(key).onchange=()=>{
+ if(key!=='shedOn')by('shedOn').checked=true
+ if((key==='cut'||key==='shedType')&&idx===11)view(11)
+ buildFrame()
+}
+function chimney(){
+ const back=Math.max(0,Math.min(395,Number(by('chimBack').value??50)))/100
+ const side=Math.max(0,Math.min(275,Number(by('chimSide').value??0)))/100
+ const x=X(338)-side-.60,z=Z(769)-back-.60,y=roof+2.583
+ frame.chim={x,z,y}
+ box(x,y-.013,z,.60,.50,.60,white)
+ box(x-.02,y+.487,z-.02,.64,.34,.64,black)
+ for(let j=0;j<5;j++)box(x-.035,y+.50+j*.067,z-.035,.67,.023,.67,0x435361)
+ const mast=x+.555
+ box(mast,y+.827,z+.31,.024,.84,.024,steel)
+ box(mast-.23,y+1.6,z+.31,.51,.018,.02,steel)
+ for(let j=0;j<6;j++)box(mast-.22+j*.09,y+1.62,z+.17,.012,.014,.30,black)
+ const select=by('roofLayout'), choices=[[4,'4 placas · hasta la pared']]
+ if(back>1.15)choices.push([6,'6 placas · avance 1,05 m'])
+ if(back>2.30)choices.push([8,'8 placas · avance 2,20 m'])
+ const current=Number(select.value)
+ if(select.options?.length!==choices.length)
+ select.innerHTML=choices.map(([qty,text])=>'<option value="'+qty+'">'+text+'</option>').join('')
+ select.value=String(choices.some(([qty])=>qty===current)?current:4)
+ by('layoutRow').hidden=choices.length===1
+
+}
+for(const id of ['chimBack','chimSide'])by(id).oninput=()=>buildFrame()
+function roofSolar(){
+ chimney()
+ const {w,h}=frame,left=.23,x=2.78,end=5.54,layout=Number(by('roofLayout').value)||4
+ const extra=layout===8?2.20:layout===6?1.05:0,t=Z(769)-extra,d=3.64+extra,wing=1.65+extra
+ const F=2.16,k=extra?.52/(3.64-w):(.36-h)/(d-2*w),H=F+k*(d-2*w),scale=Math.hypot(1,k),side=H-k*(wing-2*w)
+ const shortRows=layout/2-1,mainRows=shortRows+2
+ const enabled=by('terraceOn').checked,posts=enabled&&by('terracePosts').checked,cover=enabled&&by('terraceCover').checked
+ const watts=Number(by('terraceMaterial').value)||550,long=watts===605?2.333:2.278
+ const r=frame.terrace={enabled,posts,cover,watts,left,x,end,t,d,wing,H,F,k,side,extra,n:9,clips:cover?2*(layout+2):0,modules:cover?layout:0,rails:[]}
+ const power=r.modules*watts
+ by('roofPower').innerHTML=enabled?'<b>'+r.modules+' placas · '+fmt(power/1000)+' kWp</b><br>Total vivienda · '+((power+frame.modules*(+by('watts').value||550))/1000).toLocaleString('es-ES')+' kWp<br>'+mainRows+' + '+shortRows+' filas · '+fmt(Math.atan(k)*180/Math.PI)+'°<br>Altura máxima ≈ '+fmt(H+h+(cover?.07:0))+' m sobre la terraza<br>Altura libre frontal · '+fmt(F)+' m'+(extra?'<br>Dos apoyos cortos sobre el casetón':'<br>Fijación a pared'):'Activa el porche para ver la distribución.'
+ if(!enabled)return
+ const main=0x304656,orange=0xf28d43
+ box(left,roof+H,t,end-left,h,w,main)
+ if(extra){
+ if(posts)for(const xx of [left+.1,3.17]){
+ box(xx-.06,roof+2.583,t,.12,.018,.12,orange)
+ box(xx-.05,roof+2.601,t+.01,.1,H-2.601,.1,main)
+ }
+ }else for(const xx of [left+.1,1.52,3.24])box(xx,roof+H-.012,t,.1,h+.024,w+.008,orange)
+ if(posts)for(const [xx,z,y] of [[left+.07,wing-.06,side],[x-.08,wing-.06,side],[end-.07,.06,H],[x+.07,d-.06,F],[end-.07,d-.06,F]]){
+ box(xx-.06,roof,t+z-.06,.12,.018,.12,orange)
+ box(xx-.05,roof+.018,t+z-.05,.1,y-.018,.1,main)
+ }
+ for(const [a,b,D,count,rows] of [[left,x,wing,4,shortRows],[x,end,d,5,mainRows]]){
+ box(a,roof+H-k*(D-2*w),t+D-w,b-a,h,w,main)
+ const start=V.length
+ const mid=(a+b)/2
+ const axes=[a+w/2,mid-long*.26,mid+long*.26,b-w/2]
+ if(count===5)axes.push(mid)
+ for(const axis of axes)box(axis-w/2,-h,w,w,h,D-2*w,0x446574)
+ if(cover){
+ const sx=(a+b-long)/2,len=rows*1.154-.02,sz=(D*scale-len)/2
+ for(const xx of [sx+long*.24,sx+long*.76]){
+ r.rails.push(len+.08)
+ box(xx-.021,0,(sz-.04)/scale,.042,.04,(len+.08)/scale,0xbcc7cd)
+ for(let i=0;i<=rows;i++)box(xx-.018,.04,(sz+i*1.154-.018)/scale,.036,.034,.016/scale,orange)
+ }
+ for(let i=0;i<rows;i++){
+ const z=(sz+i*1.154)/scale
+ box(sx,.04,z,long,.03,1.134/scale,0xaab8c3)
+ for(let j=V.length-108;j<V.length-54;j+=9){V[j+6]=-1;V[j+7]=(V[j+2]-z)*scale/1.134;V[j+8]=(V[j]-sx)/long}
+ }
+ }
+ for(let j=start;j<V.length;j+=9){
+ V[j+1]+=roof+H+h-k*(V[j+2]-w);V[j+2]+=t
+ if(V[j+4]){V[j+4]/=scale;V[j+5]=V[j+4]*k}
+ }
+ }
+}
+function porch(){
+ const id='entry'
+ const {w,h}=frame,x=.09,end=X(246)-.01,W=end-x,d=1.92
+ const H=2.70,F=2.60,L=d-2*w,k=(H-F)/L,n=4
+
+
+
+ const enabled=by(id+'On').checked,posts=enabled&&by(id+'Posts').checked,cover=enabled&&by(id+'Cover').checked
+ const clear=by(id+'Material').value!=='solid'
+ frame[id]={enabled,posts,cover,clear,x,end,W,d,H,F,L,k,n,glass:0}
+ if(!enabled)return
+ function geometry(){
+ const main=0x304656
+ box(x,H,0,W,h,w,main)
+ box(x,F,d-w,W,h,w,main)
+ for(let i=0;i<n;i++){
+ let xx=x+i*(W-w)/(n-1),start=V.length
+ box(xx,-h,0,w,h,L,0x446574)
+ for(let j=start;j<V.length;j+=9){
+ const t=V[j+2],ny=V[j+4]
+ V[j+1]=H+h+V[j+1]*Math.hypot(1,k)-k*t
+ V[j+2]=w+t
+ if(ny){V[j+4]=ny/Math.hypot(1,k);V[j+5]=ny*k/Math.hypot(1,k)}
+ }
+ }
+ for(let xx of [x+.12,end-.22])box(xx,H-.02,.001,.1,h+.04,w+.006,0xf28d43)
+ if(posts)for(let xx of [x+.065,end-.065]){
+ box(xx-.05,.018,d-.105,.10,F-.018,.1,main)
+ box(xx-.058,0,d-.113,.116,.018,.116,0xf28d43)
+ }
+
+
+
+
+ if(!cover)return
+ const slope=t=>H+h+.012+k*(w-t)
+ for(let i=0;i<n;i++){
+ let xx=x+w/2+i*(W-w)/(n-1),start=V.length
+ box(xx-.015,0,0,.03,.021,d,steel)
+ for(let j=start;j<V.length;j+=9)V[j+1]+=slope(V[j+2])
+ }
+ let start=V.length
+ for(let i=0;i<n-1;i++){
+ let l=i?(x+w/2+i*(W-w)/(n-1)):x,r=i===n-2?end:x+w/2+(i+1)*(W-w)/(n-1)
+ face([l,slope(0),0],[r,slope(0),0],[r,slope(d),d],[l,slope(d),d],[0,1,k],clear?0x9fcddd:0xd9d7ce)
+ }
+ if(clear)frame[id].glass=(V.length-start)/9
+ }
+ geometry()
+
+ if(frame[id].glass)glassFaces.push(...V.splice(V.length-frame[id].glass*9))
+}
+const glassFaces=[]
+by('roofLayout').onchange=()=>by('terraceMaterial').onchange()
+for(let id of ['entry','terrace'])for(let part of ['On','Posts','Cover','Material'])by(id+part).onchange=()=>{
+ if(part!=='On')by(id+'On').checked=true
+ if(part==='Material')by(id+'Cover').checked=true
+ buildFrame()
+ if(id==='terrace'&&idx!==14&&idx!==6&&idx!==7)view(14)
+}
+function buildFrame(){
+ V.length=baseCount;dst=V
+ let a=cfg.left/100,b=8.8-cfg.right/100,w=cfg.width/1000,h=cfg.depth/1000,n=cfg.count
+ let y=cfg.height/100,z=7.445,p=Math.max(...V.slice(postStart,postEnd).filter((_,i)=>i%9===1)),L=z-w/2-2-w
+ let pitch=(b-a-w)/(n-1),slope=(y-p)/L,angle=Math.atan(slope),c=Math.cos(angle),s=Math.sin(angle)
+ let main=0x304656,accent=0xf88a36
+ const m=cfg.meter/100,left=Math.max(.15,a+.05),right=Math.min(8.65,b-.05)
+ const onWall=left+.05<=1.29, reuseL=left>=2.20,reuseR=right<=7.55
+ for(let j=meterStart+1;j<meterStart+324;j+=9)if(V[j]>0)V[j]=m
+ frame={a,b,y,z,p,h,w,pitch,m,left,right,onWall,reuseL,reuseR}
+ if(by('postsOn').checked){
+ function pillar(x,t,base,top){
+  box(x-.05,base+.018,t-.05,.10,top-base-.018,.10,main)
+  box(x-.058,base,t-.058,.116,.018,.116,accent)
+ }
+ for(let x of (sideMode?[right]:[left,right]))pillar(x,2.055,0,y)
+ if(onWall)pillar(left,7.42,m,p)
+ if(!reuseR)pillar(right,7.388,0,p)
+ }
+ if(by("frameOn").checked){
+ box(a,y,2,b-a,h,w,main)
+ box(a,p,z-w/2,b-a,h,w,main)
+ for(let i=0;i<n;i++){
+ let x=a+i*pitch,start=V.length
+ box(x,-h,0,w,h,L/c,0x446574)
+ for(let j=start;j<V.length;j+=9){
+ let v=V[j+1],d=V[j+2],ny=V[j+4],nz=V[j+5]
+ V[j+1]=y+h+v/c-d*s;V[j+2]=2+w+d*c
+ V[j+4]=ny*c;V[j+5]=ny*s+nz
+ }
+ }
+ for(let x of [2.34,7.41])box(x-.056,p-.061,z-.081,.112,.061,.162,accent)
+ for(let x of [X(246)+.14,5.76])box(x-.065,y-.045,2.001,.13,h+.09,w+.008,accent)
+ }
+ solar(a,b,y,h,w,L,c,s)
+ shed()
+ glassFaces.length=0;porch();roofSolar()
+ dst=glassFaces
+ face([2.98,.05,-15.92],[7.98,.05,-15.92],[7.98,.05,-13.62],[2.98,.05,-13.62],[0,1,0],0x38bde9)
+ V.push(...glassFaces)
+ dst=D
+ g.bufferData(g.ARRAY_BUFFER,new Float32Array(V),g.DYNAMIC_DRAW)
+ by('stats').innerHTML=(!by('postsOn').checked?'Sin pilares adicionales<br>':sideMode?'<b>Dos pilares junto a la valla lateral</b><br>':onWall?'<b>Pilar en contadores ≈ '+fmt(p-m)+' m</b><br>':reuseL?'Esquina de entrada en poste del garaje<br>':'<b>Sin pilar sobre el paso peatonal</b><br>')+(by('postsOn').checked&&reuseR?'Esquina lateral en poste del garaje<br>':'')+'<b>'+fmt(b-a)+' × '+fmt(z+w/2-2)+' m</b> · '+fmt((b-a)*(z+w/2-2))+' m² en planta<br>Pendiente hacia el portón '+fmt(slope*100)+' %<br>Entre ejes de tubos '+fmt(pitch)+' m<br><b>Extensión a cada lado</b><br>Fuera de fachada '+fmt(X(246)-a)+' / '+fmt(b-5.9)+' m<br>Desde postes '+fmt(2.34-a)+' / '+fmt(b-7.41)+' m'+(slope<=0?'<br>Atención · Sin caída hacia el portón':'')+(y+h>=3.92?'<br>Revisar cruce con ventana':'')
+ draw()
+}
+function applyFrame(values){
+ Object.assign(cfg,values)
+ for(let [k] of fields)by('f_'+k).value=cfg[k]
+ buildFrame()
+}
+for(let [k] of fields)by('f_'+k).oninput=e=>{let input=e.target;if(input.value&&input.validity.valid){if(k==='left'||k==='right')setPorton(false);cfg[k]=Number(input.value);buildFrame()}}
+let porton=false,previousPosts=true,sideMode=false
+function setPorton(active,plus=false){
+ if(active&&!porton)previousPosts=by('postsOn').checked
+ if(!active&&porton)by('postsOn').checked=previousPosts
+ lateralPos=null;sideMode=plus
+ if(active)by('postsOn').checked=plus
+ porton=active
+ by('full').setAttribute('aria-pressed',String(!active))
+ by('narrow').setAttribute('aria-pressed',String(active&&!plus));by('plus').setAttribute('aria-pressed',String(plus))
+}
+setPorton(false)
+by('full').onclick=()=>{setPorton(false);applyFrame({left:0,right:0})}
+by('plus').onclick=()=>{setPorton(true,true);by('orientation').value='V';applyFrame({left:228,right:0})}
+by('narrow').onclick=()=>{setPorton(true);applyFrame({left:228,right:133})}
+by('resetFrame').onclick=()=>{by('frontGap').value=6;by('clipsOn').checked=true;setPorton(false);for(let k of ['frameOn','solarOn','railsOn','postsOn'])by(k).checked=true;by('orientation').value='V';Object.values(layouts).forEach(v=>v.clear());applyFrame(initial)}
+by('frameOn').onchange=buildFrame
+by('closeEdit').onclick=()=>{closeSheets();editor.hidden=true;draw()}
+let names=['Conjunto','Fachada','Porche','Portón','Jardín','Planta','Solárium','Cubierta','Postes','Cotas','Estructura','Caseta','Entrada']
+let presets=[[4.4,2,-4.6,.68,.59,31],[3.3,3.5,0,.16,.18,12],[3.8,2.12,0,.12,-.06,6.98],[4.875,1.45,7.45,Math.PI,.29,6.96],[4.4,2,-10,2.75,.48,17],[4.4,0,-4.625,-Math.PI/2,Math.PI/2,15],[3,6.2,-3.9,1.08,.88,14],[2.95,6,-3.9,0,Math.PI/2,15],[2.34,2.395,7.365,3.98,.49,1.48],[4.4,2.25,4.7,.49,.59,16]]
+let add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),U=k=>g.getUniformLocation(prog,k)
+let billCSV='',weldRows=[]
+const tariffs={},eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'}),roundMoney=n=>Math.round((n+1e-8)*100)/100
+let priceCSV='',items=[]
+function budget(plan,missing,pc,en,meters){
+ const watts=Number(by('watts').value)||550
+ const stockM=group=>plan.filter(p=>p[0]===group).reduce((s,p)=>s+p[1]*p[2]/1000,0)
+ const spec=cfg.depth+'×'+cfg.width+'×4'
+ items=[
+ ['frame'+spec,'Barras '+spec,stockM('Marco'),'m',24],
+ ['post','Pilares 100×100×4',stockM('Pilares'),'m',21],
+ ...Array.from(new Set(missing)).map(id=>['special'+spec+id,'Pieza larga '+id,missing.filter(x=>x===id).length,'ud.',null]),
+ ['pv'+watts,'Panel '+watts+' W',frame.modules,'ud.',watts===605?115:95],
+ ['rail','Guías solares',frame.rails.reduce((x,y)=>x+y,0)/1000,'m',10],
+ ['clip','Grapas',by('clipsOn').checked?frame.clips:0,'ud.',2],
+ ['base','Bases de pilares',pc,'ud.',25],
+ ['coat','Acabado del acero',meters,'m',6],
+ ['roofPV'+frame.terrace.watts,'Solárium · panel '+frame.terrace.watts+' W',frame.terrace.modules,'ud.',frame.terrace.watts===605?115:95],
+ ['roofRails','Solárium · guías',frame.terrace.rails.reduce((a,b)=>a+b,0),'m',10],
+ ['roofClips','Solárium · grapas',frame.terrace.clips,'ud.',2],
+ ['entry'+en.clear,'Cubierta entrada y remates',en.cover?en.W*Math.hypot(en.d,en.k*en.d):0,'m²',65],
+ [compactShed()?'shedSide':'shed',compactShed()?'Caseta lateral 1,85 m':'Caseta frontal 2,25 m',by('shedOn').checked?1:0,'lote',null],
+ ['fix','Anclajes y tornillería',meters?1:0,'lote',null],
+ ['labour','Fabricación, soldadura y montaje',meters?1:0,'lote',null],
+ ['electric','Equipos y trabajos eléctricos',(frame.modules+frame.terrace.modules)?1:0,'lote',null],
+ ['extra','Transporte y otros gastos',1,'lote',null]
+ ].filter(x=>x[2]>0)
+ by('prices').innerHTML=items.map(([id,label,qty,unit],i)=>'<div class="priceRow"><label for="rate'+i+'">'+label+'<small>'+Number(qty.toFixed(3)).toLocaleString('es-ES')+' '+unit+'</small></label><input id="rate'+i+'" type="number" step="0.01" min="0" placeholder="€/ '+unit+'" value="'+(tariffs[id]??'')+'"><output id="part'+i+'"></output></div>').join('')
+ items.forEach(([id],i)=>{by('rate'+i).value=tariffs[id]??'';by('rate'+i).oninput=e=>{tariffs[id]=e.target.value;priceTotal()}})
+ priceTotal()
+}
+function priceTotal(){
+ let net=0,pending=0,priced=0
+ const lines=['','Estimador orientativo en EUR sin IVA · Revisar tarifas de ejemplo','Concepto;Cantidad;Unidad;Precio unitario;Importe']
+ const decimal=x=>String(x).replace('.',',')
+ items.forEach(([id,label,q,u],i)=>{
+ const v=tariffs[id],valid=v!==undefined&&v!==''&&Number.isFinite(+v)&&+v>=0
+ const amount=valid?roundMoney(q*Number(v)):0
+ if(valid)priced++;else pending++
+ net+=amount
+ by('part'+i).textContent=valid?eur(amount):'Pendiente'
+ lines.push([label,decimal(+q.toFixed(3)),u,valid?decimal(v):'',valid?decimal(amount):'Pendiente'].join(';'))
+ })
+ net=roundMoney(net)
+ let pct=Number(by('tax').value),taxValid=by('tax').value!==''&&pct>=0&&pct<=100,vat=taxValid?roundMoney(net*pct/100):0
+ let total=roundMoney(net+vat),caption=pending?'Subtotal parcial':'Total estimado'
+ by('priceSummary').innerHTML='<b>'+caption+' · '+(priced&&taxValid?eur(total):'Pendiente')+'</b><br>Base '+eur(net)+' · IVA '+(taxValid?eur(vat):'pendiente')+'<br>'+pending+' partidas pendientes de valorar'
+ lines.push('Base;'+decimal(net),'IVA (%);'+(taxValid?decimal(pct):'Pendiente'),'IVA;'+(taxValid?decimal(vat):'Pendiente'),caption+';'+(priced&&taxValid?decimal(total):'Pendiente'),'Sin valorar;'+pending)
+ priceCSV=lines.join('\r\n')
+ return {net,vat,total,pending}
+}
+by('estimateOn').onchange=()=>{by('estimator').hidden=!by('estimateOn').checked;calculate()}
+by('tax').oninput=priceTotal
+by('examples').onclick=()=>{items.forEach(([id,l,q,u,v],i)=>{if(v!=null&&(tariffs[id]==null||tariffs[id]===''))by('rate'+i).value=tariffs[id]=String(v)});priceTotal()}
+by('clearPrices').onclick=()=>{items.forEach(([id],i)=>by('rate'+i).value=tariffs[id]='');priceTotal()}
+function calculate(){
+ const {a,b,y,z,p,h,w,m,onWall,reuseR}=frame,n=cfg.count,active=id=>by(id).checked
+ const steel=active('frameOn'),posts=active('postsOn'),L=z-2-1.5*w,sl=(y-p)/L
+ const mm=x=>Math.round(x*1000),length=Math.hypot(L,y-p),extra=Math.abs(h*sl)
+ const ref=cfg.width===80&&cfg.depth===140,profile=cfg.depth+' × '+cfg.width+' × 4',kg=ref?13.2:((cfg.width+cfg.depth-8)*8*.00785)
+ const rows=[],csv=[['Estimación geométrica · No fabricar sin validación']]
+ const row=(id,desc,qty,len,group,allow=0)=>{if(qty)rows.push({id,desc,qty,len:mm(len),blank:Math.ceil((len+allow)*1000-1e-6),group})}
+ if(steel){row('T','Travesaños fachada y portón',2,b-a,0);row('L','Longitudinales inclinados',n,length,0,extra)}
+ if(posts){row('P1',sideMode?'Pilar lateral junto a fachada':'Pilares junto a fachada',sideMode?1:2,y-.018,1);row('P2','Pilar lateral',+!reuseR,p-.018,1);row('P3','Sobre contadores',+onWall,p-m-.018,1)}
+ const rt=frame.terrace
+ if(rt.enabled){
+ const slopeLength=D=>(D-2*w)*Math.hypot(1,rt.k)
+ row('S1','Solárium · viga posterior',1,rt.end-rt.left,0)
+ row('S2','Solárium · frente',1,rt.end-rt.x,0)
+ row('S3','Solárium · frente lateral',1,rt.x-rt.left,0)
+ row('S4','Solárium · inclinados',5,slopeLength(rt.d),0,h*rt.k)
+ row('S5','Solárium · inclinados laterales',4,slopeLength(rt.wing),0,h*rt.k)
+ if(rt.posts){row('S6','Solárium · pilar alto',1,rt.H-.018,1);row('S7','Solárium · pilares bajos',2,rt.F-.018,1)
+ row('S8','Solárium · pilares laterales',2,rt.side-.018,1)
+ if(rt.extra)row('S9','Solárium · apoyos en cubierta',2,rt.H-2.601,1)
+ }
+
+
+ }
+ const en=frame.entry
+ if(en.enabled){
+ row('E1','Entrada · travesaños',2,en.W,0)
+ row('E2','Entrada · inclinados',en.n,Math.hypot(en.L,en.H-en.F),0,h*en.k)
+ if(en.posts)row('E3','Entrada · pilares',2,en.F-.018,1)
+ }
+ const sum=(f)=>rows.reduce((v,r)=>v+r.qty*f(r),0),pc=sum(r=>r.group),meters=sum(r=>r.len)/1000,mass=sum(r=>r.len*(r.group?11.9:kg))/1000
+ const table=(title,head,lines)=>{
+ csv.push([], [title],head,...lines)
+ return '<h3>'+title+'</h3><div class="scroll"><table><thead><tr>'+head.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+lines.map(l=>'<tr>'+l.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+ const summary=[['Piezas de tubo',sum(()=>1)],['Longitud neta',fmt(meters)+' m'],['Masa de tubos',fmt(mass)+' kg'],['Pendiente',fmt(Math.atan(sl)*180/Math.PI)+'°']]
+ csv.push(...summary)
+ let out='<p>'+fmt(b-a)+' m de ancho · '+fmt(y)+' m en fachada · '+fmt(p)+' m sobre portón · '+(ref?'Perfiles de catálogo':'Sección personalizada, peso teórico sin radios')+'</p><div class="totals">'+summary.map(([t,v])=>'<div>'+t+'<b>'+v+'</b></div>').join('')+'</div>'
+ out+=table('01 · Tubos de acero',['Pieza','Sección (mm)','Ud.','Eje (mm)','Bruto mín. (mm)','Total (m)','kg'],rows.map(r=>[r.id+' · '+r.desc,r.group?'100 × 100 × 4':profile,r.qty,r.len,r.blank,fmt(r.len*r.qty/1000),fmt(r.len*r.qty*(r.group?11.9:kg)/1000)]))
+ out+='<p>Hipótesis de 4 mm de pared. Las longitudes son nominales, redondeadas al milímetro. Los longitudinales salvan '+mm(L)+' mm en planta y '+mm(y-p)+' mm de desnivel. Para dos testas verticales, la envolvente añade '+fmt(extra*1000)+' mm. Los pilares descuentan los 18 mm de la base representada. No se descuentan holguras ni cartelas.</p>'
+ const kerf=Math.max(0,Math.min(15,Number(by('kerf').value)||0)),plan=[],missing=[],costs=[]
+ for(let group of [0,1]){
+ const stock=group?6000:Number(by('stock').value)||6000,bins=[],pieces=[]
+ for(let r of rows.filter(r=>r.group===group))for(let i=0;i<r.qty;i++)pieces.push(r)
+ for(let r of pieces.sort((a,b)=>b.blank-a.blank)){
+ let use=r.blank+kerf
+ if(use>stock){missing.push(r.id+' · '+r.blank+' mm');continue}
+ let bin=bins.find(v=>v.free>=use)
+ if(!bin){bin={free:stock,list:[]};bins.push(bin)}
+ bin.free-=use;bin.list.push(r.id+' '+r.blank)
+ }
+ if(!bins.length)continue
+ let grouped=new Map()
+ for(let v of bins){let k=v.list.join(' + ');if(!grouped.has(k))grouped.set(k,[group?'Pilares':'Marco',0,stock,k,v.free]);grouped.get(k)[1]++}
+ plan.push(...grouped.values())
+ let total=bins.length*stock/1000
+ costs.push([group?'Pilares':'Marco',total,fmt(total*(group?11.9:kg))])
+ }
+ out+=table('02 · Reparto de barras',['Familia','Barras','Largo (mm)','Piezas por barra (mm)','Resto / barra (mm)'],plan)
+ if(missing.length){let msg='Pendientes de suministro en una pieza · '+missing.join(' / ')+'. No incluidas en la compra calculada. Consultar barras más largas. No se presuponen empalmes.';out+='<p class="notice">'+msg+'</p>';csv.push([msg])}
+ out+=table('Compra '+(missing.length?'parcial':'estimada'),['Familia','m comprados','kg brutos'],costs)
+ out+='<small>Reparto de mayor a menor, sin garantizar el mínimo. Pilares en barras de 6 m. Se reservan '+kerf+' mm por pieza, sin saneo de extremos. Precios por metro de barra completa, sin mano de obra, transporte, protección ni otros componentes.</small>'
+ const joints=[['Longitudinal a travesaño',steel?2*n:0,'Testas inclinadas'],['Cabeza de pilar a marco',steel?pc-(en.posts?2:0)-(rt.posts?(rt.extra?7:5):0):0,'Encuentro superior'],['Pilar a placa de base',pc,'Base nueva'],['Marco a poste de garaje',steel?2:0,'Apoyo existente'],['Marco al vuelo de fachada',steel?2:0,'Posición orientativa']]
+ if(en.enabled)joints.push(['Entrada · tubos a travesaños',2*en.n,'Testas inclinadas'],['Entrada · fachada',2,'Ubicación estimada'],['Entrada · cabeza de pilar',en.posts?2:0,'Encuentro superior'])
+ if(rt.enabled)joints.push(['Solárium · tubos a travesaños',2*rt.n,'Testas inclinadas'],['Solárium · cabeza de pilar',rt.posts?(rt.extra?7:5):0,'Encuentro superior'])
+ out+=table('03 · Uniones y soldaduras',['Encuentro','Posiciones','Detalle pendiente'],joints)
+ out+='<p><b>'+joints.reduce((v,r)=>v+r[1],0)+' posiciones de unión.</b> Una posición puede llevar varios cordones o resolverse con tornillos. No hay un número de soldaduras ni metros de cordón definidos. Faltan el detalle de cada nudo, esfuerzos, tipo de unión, garganta, caras soldadas, longitud eficaz y procedimiento de soldeo.</p>'
+ weldRows=joints
+ out+='<details><summary>Medir cordones según detalle de taller</summary><p>Introduce el número de cordones y su longitud total por posición, en mm. Usa cero para uniones sin soldadura. Los campos vacíos quedan pendientes.</p><div id="weldFields">'+joints.map(([name,count],i)=>count?'<div class="inputs"><b>'+name+' × '+count+'</b><label>Cordones por posición<input type="number" min="0" id="wc'+i+'"></label><label>mm por posición<input type="number" min="0" id="wl'+i+'"></label></div>':'').join('')+'</div><p id="weldResult" aria-live="polite"></p></details>'
+ if(en.cover){let note='Entrada · Cubierta '+(en.clear?'translúcida':'opaca')+' de '+fmt(en.W*Math.hypot(en.d,en.k*en.d))+' m² y 4 perfiles de remate de '+fmt(Math.hypot(en.d,en.k*en.d))+' m. No incluidos en el peso del acero.';out+='<p>'+note+'</p>';csv.push([note])}
+ if(rt.enabled){let note='Solárium · Comprobar posición y distancias a chimenea y antena. Verificar apoyo en el casetón, pilares laterales, forjado, viento e impermeabilización antes de ejecutar.';out+='<p class="notice">'+note+'</p>';csv.push([note])}
+ const rails=Array.from(new Set(frame.rails)).map(l=>{let q=frame.rails.filter(v=>v===l).length;return ['Guía de referencia 42 × 40',q,l,fmt(q*l/1000)]})
+ if(rt.cover)rails.push(['Solárium · panel '+rt.watts+' W',rt.modules,'—','—'],['Solárium · grapas',rt.clips,'—','—'],...rt.rails.slice(0,3).filter((_,i)=>i!==1).map(l=>['Solárium · guía',2,mm(l),fmt(2*l)]))
+ out+=table('04 · Sistema solar y accesorios',['Elemento','Ud.','Largo (mm)','Total (m)'],[...rails,['Grapas representadas',active('clipsOn')?frame.clips:0,'—','—'],['Paneles de '+(by('watts').value||550)+' W',frame.modules,'—','—'],['Bases simbólicas de pilares',pc,'—','—']])
+ out+='<p>Las guías se cuentan por tramos continuos, sin descontar empalmes. Faltan fijaciones de guías, tornillería, anclajes, placas definitivas y posibles refuerzos. No se incluyen los dos postes existentes en la compra.</p>'
+ out+='<h3>Antes de encargar material</h3><p>Verificar la distancia y altura real de los apoyos, el soporte resistente del vuelo, las cimentaciones, los postes del portón y el murete de contadores. Comprobar peso propio, cargas de paneles, viento y succión, nieve y deformación. Revisar la opción sin pilares por separado.</p><p>Referencias de masa · Incafe 2000 <a href="https://www.incafe2000.com/Esp/p/Tubo-rectangular-estructural-140x80x4" target="_blank" rel="noopener">140 × 80 × 4</a> (13,2 kg/m) y <a href="https://www.incafe2000.com/Esp/p/Tubo-cuadrado-estructural-100x100x4" target="_blank" rel="noopener">100 × 100 × 4</a> (11,9 kg/m). <a href="https://boe.es/buscar/doc.php?id=BOE-A-2021-13681" target="_blank" rel="noopener">Código Estructural</a>.</p>'
+ by('report').innerHTML=out
+ by('weldFields').oninput=updateWeld
+ updateWeld()
+ csv.push([],['Las posiciones de unión no son cordones. Soldaduras y fijaciones pendientes de cálculo.'],['Pérdida por corte (mm)',kerf])
+ billCSV=csv.map(line=>line.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n')
+ if(by('estimateOn').checked)budget(plan,missing,pc,en,meters)
+ return {meters,mass,pc,plan,missing,rows,joints}
+}
+const weldData={}
+function updateWeld(){
+ let total=0,length=0,pending=0,lines=[]
+ weldRows.forEach(([name,count],i)=>{
+ if(!count)return
+ const c=by('wc'+i),l=by('wl'+i)
+ if(c.dataset&&!c.dataset.ready){c.dataset.ready='1';[c.value,l.value]=weldData[i]||['','']}
+ weldData[i]=[c.value,l.value]
+ if(!c.value||!l.value||+c.value<0||+l.value<0||!Number.isInteger(+c.value)||(+c.value===0)!==(+l.value===0)){pending+=count;return}
+ total+=count*c.value;length+=count*l.value;lines.push([name,count,c.value,l.value].join(';'))
+ })
+ by('weldResult').textContent=total+' cordones · '+fmt(length/1000)+' m · '+pending+' posiciones pendientes'
+ return ['Encuentro;Posiciones;Cordones por posición;mm por posición',...lines,by('weldResult').textContent].join('\r\n')
+}
+function openBill(){calculate();by('bill').showModal()}
+by('billOpen').onclick=by('quickBill').onclick=openBill
+for(let k of ['stock','kerf'])by(k).oninput=calculate
+by('exportBill').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+billCSV+'\r\n'+updateWeld()+(by('estimateOn').checked?'\r\n'+priceCSV:'')],{type:'text/csv;charset=utf-8'}));a.download='Despiece-porche.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+let inverted=false
+names[2]='Desde el porche'
+names[8]='Postes del garaje'
+names.push('Estructura desde arriba','Porche solar del solárium')
+const ordered=[10,13,12,14,8,3,11,0,1,2,4,5,6,7]
+const menu=ordered.map(i=>'<option value="'+i+'">'+names[i]+'</option>').join('')
+by('desktopViews').innerHTML=by('views').innerHTML=menu
+by('editDesktop').onclick=()=>{editor.hidden=!editor.hidden;draw()}
+function closeSheets(){document.body.classList.remove('editing','settings')}
+by('desktopViews').onchange=by('views').onchange=e=>view(Number(e.target.value))
+by('tools').onclick=()=>{
+ editor.hidden=false
+ const edit='editing',open=document.body.classList.contains(edit)
+ closeSheets()
+ if(!open)document.body.classList.add(edit)
+ draw()
+}
+by('adjust').onclick=()=>{let open=document.body.classList.contains('settings');closeSheets();if(!open)document.body.classList.add('settings');draw()}
+by('toggleDims').onclick=by('measure').onclick=()=>{show=!show;draw()}
+by('mirror').onclick=by('flip').onclick=()=>{
+ inverted=!inverted
+ for(let id of ['mirror','flip'])by(id).setAttribute('aria-pressed',String(inverted))
+ by('pvGrid').style.direction=inverted?'rtl':'ltr'
+ buildFrame()
+}
+function view(i){closeSheets();idx=i;editor.hidden=![10,12,13,14].includes(i);by('entryOptions').open=i===12
+ by('terraceOptions').open=i===14
+ if(i===12||i===14)editor.scrollTop=0
+ if(i===14){T=[2.9,roof+1.45,-.18-(frame.terrace?.extra||0)/2];A=.53;E=.54;R=10.4;plan=false;draw();return}
+ if(i===13){T=[4.4,2.25,4.7];A=0;E=Math.PI/2;R=15;plan=true;draw();return}
+ let q=i===12?[1.23,1.56,1.05,.38,.12,3.98]:i===11&&compactShed()?[.68,1.13,6.35,1.94,by("cut").checked?.64:.20,3.98]:i===11?(by("cut").checked?[.68,1.1,6.18,1.92,.22,3.55]:[.73,1.17,5.93,2.57,.14,4.05]):presets[i===10?9:i];T=q.slice(0,3);[A,E,R]=q.slice(3);plan=i==5||i==7;draw()}
+function draw(){
+by("shedUI").hidden=idx!==11&&idx!==10;panel.hidden=idx!==8&&idx!==3&&idx!==10
+by('desktopViews').value=by('views').value=idx
+by('measure').setAttribute('aria-pressed',String(show))
+by('tools').textContent='Editar'
+by('tools').setAttribute('aria-pressed',String(document.body.classList.contains('editing')))
+by('adjust').setAttribute('aria-pressed',String(document.body.classList.contains('settings')))
+W=cv.clientWidth;H=cv.clientHeight;let k=Math.min(devicePixelRatio,2)
+if(cv.width!=Math.floor(W*k)||cv.height!=Math.floor(H*k)){cv.width=W*k;cv.height=H*k}
+g.viewport(0,0,cv.width,cv.height);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
+let {cos:c,sin:s}=Math
+r=[c(A),0,-s(A)];f=[-s(A)*c(E),-s(E),-c(A)*c(E)];u=[-s(A)*s(E),c(E),-c(A)*s(E)]
+if(idx===5&&W<H){r=[1,0,0];u=[0,0,-1];f=[0,-1,0]}
+if(inverted){if(idx===5&&W>=H)u=u.map(v=>-v);else r=r.map(v=>-v)}
+let target=T
+eye=add(target,f,plan?-40:-R)
+S=plan?(idx==7?Math.min(W/8,H/16):idx===13?Math.min(W/11,H/8):W<H?Math.min(W/11,H/27):Math.min(W/28,H/15))*15/R:Math.min(H*.94,W*([2,3].includes(idx)?.74:.9))
+for(let [key,v] of Object.entries({r,u,f,eye}))g.uniform3fv(U(key),v)
+g.uniform2f(U('scale'),2*S/W,2*S/H);g.uniform1f(U('ort'),+plan)
+let glassCount=glassFaces.length/9,opaqueCount=V.length/9-glassCount
+g.drawArrays(g.TRIANGLES,0,opaqueCount)
+if(glassCount){
+ g.enable(g.BLEND);g.blendColor(0,0,0,.48);g.blendFunc(g.CONSTANT_ALPHA,g.ONE_MINUS_CONSTANT_ALPHA)
+ g.drawArrays(g.TRIANGLES,opaqueCount,glassCount);g.disable(g.BLEND)
+}
+tags.innerHTML=''
+dimUI.hidden=!show
+if(show)drawDims();else overlay.innerHTML=''
+for(let [id,on] of [['editDesktop',!editor.hidden],['toggleDims',show]]){by(id).classList.toggle('on',on);by(id).setAttribute('aria-pressed',String(on))}
+}
+function pick(x,y){
+ let off=add(r.map(v=>v*(x-W/2)/S),u,(H/2-y)/S)
+ let o=plan?add(eye,off):eye,d=plan?f:add(f,off),best=100
+ // Each face is stored as two triangles with a shared normal.
+ for(let i=0;i<V.length;i+=54){
+  let den=V[i+3]*d[0]+V[i+4]*d[1]+V[i+5]*d[2]
+  if(Math.abs(den)<1e-8)continue
+  let t=((V[i]-o[0])*V[i+3]+(V[i+1]-o[1])*V[i+4]+(V[i+2]-o[2])*V[i+5])/den
+  if(t<.041||t>=best)continue
+  let inside=true
+  for(let j of [9,45]){
+   let a=V[i+j]-V[i],b=V[i+j+1]-V[i+1],c=V[i+j+2]-V[i+2]
+   let h=(o[0]+t*d[0]-V[i])*a+(o[1]+t*d[1]-V[i+1])*b+(o[2]+t*d[2]-V[i+2])*c
+   if(h< -1e-8||h>a*a+b*b+c*c+1e-8){inside=false;break}
+  }
+  if(inside)best=t
+ }
+ return add(o,d,best<100?best:plan?40:R)
+}
+function focusAt(x,y){
+ let hit=pick(x,y)
+ if(!plan)R=Math.max(.15,dot(add(hit,eye,-1),f))
+ T=hit;draw()
+ let mark=document.createElement('span');mark.textContent='⊕';mark.style.left=W/2+'px';mark.style.top=H/2+'px';tags.append(mark);setTimeout(()=>mark.remove(),650)
+}
+function zoom(k,x=W/2,y=H/2){
+ let next=Math.min(85,Math.max(.15,R*k)),factor=next/R
+ if(x!==W/2||y!==H/2){let hit=pick(x,y);T=add(hit,add(T,hit,-1),factor)}
+ R=next;draw()
+}
+cv.ondblclick=e=>focusAt(e.clientX,e.clientY)
+let tap=null,down=null
+cv.addEventListener('pointerdown',e=>{down=e.pointerType==='touch'&&points.size===0?[e.clientX,e.clientY]:null})
+cv.addEventListener('pointerup',e=>{
+ if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>7)return
+ let now=performance.now()
+ if(tap&&now-tap[2]<350&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<28){focusAt(...down);tap=null}else tap=[...down,now]
+ down=null
+})
+function pan(x,y){let k=(plan?1:R)/S;T=add(add(T,r,-x*k),u,y*k);draw()}
+let points=new Map(),dist=()=>Math.hypot(...add(...points.values(),-1))
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])}
+cv.onpointerup=cv.onpointercancel=e=>points.delete(e.pointerId)
+cv.onpointermove=e=>{let id=e.pointerId,p=points.get(id);if(!p)return;let a=points.size==2?dist():0,x=e.clientX-p[0],y=e.clientY-p[1];points.set(id,[e.clientX,e.clientY]);if(a){let [b,c]=points.values();zoom(a/Math.max(1,dist()),(b[0]+c[0]-x)/2,(b[1]+c[1]-y)/2);pan(x/2,y/2)}else if(plan||e.shiftKey||e.buttons==2)pan(x,y);else{A-=x*.007*(inverted?-1:1);E=Math.max(-.35,Math.min(1.56,E+y*.006));draw()}}
+cv.oncontextmenu=e=>e.preventDefault();cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*(e.deltaMode===1?.035:.0015)),e.clientX,e.clientY)}
+by('entryOptions').ontoggle=()=>draw()
+onkeydown=e=>{if(by('bill').open)return;if(['INPUT','SELECT'].includes(e.target.tagName))return
+if(e.key.toLowerCase()==='c'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat){show=!show;draw();return}
+if(e.key.startsWith('Arrow')){e.preventDefault();pan(({ArrowLeft:35,ArrowRight:-35})[e.key]||0,({ArrowUp:35,ArrowDown:-35})[e.key]||0)}}
+onresize=draw;view(10);buildFrame()
+</script></html>
