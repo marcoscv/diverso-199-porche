@@ -309,14 +309,14 @@ function fence(x,start,end,count){
  for(let i=0;i<=count;i++)box(x-.015,0,start+i*(length-.07)/count,.09,1.86,.07,black)
 }
 fence(0,-16.75,Z(94),4)
-const meterBack=7.28
+const meterDepth=.72,meterFront=7.52,meterBack=meterFront-meterDepth
 fence(0,0,meterBack,4)
 fence(8.74,-16.75,7.5,12)
 box(0,0,-16.75,8.8,1.8,.07,steel)
 const opening=4.975,gateCenter=4.875,tubeSide=.08,caseTop=2.65,shutterH=caseTop-.35
 const jambL=gateCenter-opening/2,jambR=gateCenter+opening/2
 const axisL=jambL-tubeSide/2,axisR=jambR+tubeSide/2
-const meterStart=V.length;box(0,0,meterBack,1.29,2,.24,white);box(1.29,0,7.44,jambL-tubeSide-1.29,2,.08,black)
+const meterStart=V.length;box(0,0,meterBack,1.29,2,meterDepth,white);box(1.29,0,7.44,jambL-tubeSide-1.29,2,.08,black)
 box(1.39,.09,7.417,.85,1.82,.02,0x394550);box(1.66,.86,7.3,.34,.34,.11,black)
 box(jambR+tubeSide,0,7.44,8.8-jambR-tubeSide,1.98,.08,0x687073)
 box(jambL,0,7.45,opening,shutterH,.06,black)
@@ -448,6 +448,7 @@ function drawDims(){
  dim([end,H,0],[end,H,d],true,'Fondo')
  dim([end,0,d],[end,F,d],true,'Altura frontal')
  }
+ if(mode==='shed')dim([1.29,frame.m,meterBack],[1.29,frame.m,meterFront],true,'Fondo del murete')
  if(mode==='shed'&&by('shedOn').checked){
  const front=meterBack-shedDepth()
  dim([.1,.07,front-.03],[1.26,.07,front-.03],true,'Ancho')
